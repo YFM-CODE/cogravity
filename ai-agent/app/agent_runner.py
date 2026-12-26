@@ -1,5 +1,6 @@
 import logging
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,7 @@ class _GeminiOutputSchema(BaseModel):
     usulan_draf: _GeminiUsulanDraf | None = None
 
 PERAN_LABELS: dict[str, tuple[str, str]] = {
-    "master": ("Agen Master", "Terhubung ke SOP & Lahan 1"),
+    "master": ("Agen", "Terhubung ke SOP & Lahan Anda"),
     "cfo": ("Agen CFO", "Terhubung ke Panen & Kas"),
     "agronomi": ("Agen Agronomi", "Kalkulasi Dosis & SOP Kebun"),
     "gudang": ("Agen Gudang", "Pemantauan Stok Alat & Bahan"),
@@ -71,7 +72,7 @@ def _ekstrak_dosis(teks: str) -> str | None:
 
 def _ekstrak_lokasi(teks: str) -> str:
     match = re.search(r"Lahan\s+\d+|Kebun\s+\w+|Bab\s+\d+", teks, flags=re.IGNORECASE)
-    return match.group(0) if match else "Lahan 1 · Kebun Nusantara"
+    return match.group(0) if match else "Lahan Anda"
 
 
 def _bangun_respons_deterministik(
@@ -82,13 +83,58 @@ def _bangun_respons_deterministik(
     teks = payload.instruksi.strip()
     lower = teks.lower()
     butuh_persetujuan = payload.mode_persetujuan == "manual"
-    nama_agen, label_sumber = PERAN_LABELS.get(
-        payload.peran_agen,
-        ("Agen Master", "Terhubung ke Kebun Nusantara"),
+    nama_agen = (
+        "Agen"
+        if payload.peran_agen == "master"
+        else PERAN_LABELS.get(payload.peran_agen, ("Agen", "Terhubung ke Kebun Nusantara"))[0]
     )
+    label_sumber = PERAN_LABELS.get(
+        payload.peran_agen,
+        ("Agen", "Terhubung ke Kebun Nusantara"),
+    )[1]
     lokasi = _ekstrak_lokasi(teks)
     nominal = _ekstrak_nominal_rupiah(teks)
     dosis = _ekstrak_dosis(teks)
+
+    nama_kebun = str(payload.konteks.get("nama_kebun") or "").strip() if payload.konteks else ""
+    konteks_kebun = f" {nama_kebun}" if nama_kebun else " lahan/kebun Anda"
+
+    # 0. Sapaan / obrolan ringan (jangan membalas dengan data kebun statis)
+    if re.fullmatch(
+        r"(?:hai+|halo+|hi+|hello+|p+|tes|test|assalamu'?alaikum|"
+        r"selamat\s+(?:pagi|siang|sore|malam)|pagi|siang|sore|malam|"
+        r"apa\s+kabar|terima\s+kasih|makasih|thanks|ok|oke|siap)[!.,?\s]*",
+        lower,
+    ):
+        balasan_sapaan = (
+            "Sama-sama! Jika ada laporan lahan, nota belanja, atau jadwal kebun "
+            "yang ingin dibantu lagi, tinggal kabari saya."
+            if any(k in lower for k in ("terima kasih", "makasih", "thanks"))
+            else f"Halo! Saya Agen, siap membantu keperluan{konteks_kebun}. "
+            "Ada laporan lahan, nota belanja, jadwal, atau takaran yang ingin dicek hari ini?"
+        )
+        return AgentRunResponse(
+            status="stub_siap",
+            model=settings.gemini_model,
+            ringkasan_rencana="Menjawab sapaan pengguna.",
+            balasan_teks=balasan_sapaan,
+            label_sumber=None,
+            ringkasan_kolom=[],
+            saran_balasan=[
+                "Cek takaran semprot Lahan 1",
+                "Catat nota belanja atau upah",
+            ],
+            usulan_draf=None,
+            sub_tugas=[],
+            data_terekstrak={
+                "sumber": payload.sumber,
+                "peran_agen": payload.peran_agen,
+                "instruksi": teks,
+                "jumlah_media": len(payload.media),
+                "media_aman_terbaca": jumlah_media_aman,
+                "konteks": payload.konteks,
+            },
+        )
 
     # 1. Revisi SOP / Dosis / Semprot / Vaksinasi
     if any(k in lower for k in ("sop", "dosis", "takaran", "vaksin", "semprot", "kocor", "bab ")):
@@ -267,27 +313,20 @@ def _bangun_respons_deterministik(
     return AgentRunResponse(
         status="stub_siap",
         model=settings.gemini_model,
-        ringkasan_rencana=f"Draf rencana awal untuk instruksi dari {payload.sumber}.",
+        ringkasan_rencana=f"Mode lokal sementara untuk instruksi dari {payload.sumber}.",
         balasan_teks=(
-            f"{nama_agen} menerima laporan Anda terkait {lokasi}. "
+            "Saya sudah menerima pesan Anda. Saat ini layanan AI utama sedang padat "
+            "sementara, jadi saya merespons dalam mode lokal. "
             + (
-                "Draf tindak lanjut telah disiapkan di Lonceng Notifikasi untuk ditinjau."
+                "Draf tindak lanjut tetap sudah saya siapkan agar dapat Anda tinjau "
+                "di Lonceng Notifikasi."
                 if usulan_umum
-                else "Berdasarkan pantauan operasional saat ini, sisa 4 bedengan barat Lahan 1 "
-                "(±670 batang) siap dijadwalkan ulang pada pukul 05.15 WIB besok pagi dengan "
-                "kebutuhan larutan ±12 L (0,75 tangki)."
+                else "Silakan tulis lebih spesifik (misalnya revisi dosis/SOP, catatan "
+                "nota/upah, atau perubahan jadwal), atau kirim ulang sesaat lagi."
             )
         ),
-        label_sumber=label_sumber,
-        ringkasan_kolom=[
-            KolomRingkasanItem(label="Peran Agen", nilai=nama_agen),
-            KolomRingkasanItem(label="Cakupan", nilai=lokasi),
-            KolomRingkasanItem(
-                label="Kendali",
-                nilai="Approval Gate (Manual)" if butuh_persetujuan else "Otomatis",
-                aksen=True,
-            ),
-        ],
+        label_sumber="Mode Lokal Sementara",
+        ringkasan_kolom=[],
         saran_balasan=[
             "Siapkan draf jadwal pukul 05.15 WIB",
             "Cek stok Dithane & perekat di gudang",
@@ -330,21 +369,38 @@ def proses_instruksi_agen(payload: AgentRunRequest, settings: Settings) -> Agent
                 )
                 parts_media.append(types.Part.from_bytes(data=raw_bytes, mime_type=mime))
 
+    logger = logging.getLogger(__name__)
+    mulai = time.perf_counter()
+
     client = buat_klien_genai(settings.gemini_api_key)
     if client is not None:
-        nama_agen, label_sumber = PERAN_LABELS.get(
-            payload.peran_agen,
-            ("Agen Master", "Terhubung ke Kebun Nusantara"),
+        nama_agen = (
+            "Agen"
+            if payload.peran_agen == "master"
+            else PERAN_LABELS.get(payload.peran_agen, ("Agen", "Terhubung ke Data Lahan Anda"))[0]
         )
+        label_sumber = PERAN_LABELS.get(
+            payload.peran_agen,
+            ("Agen", "Terhubung ke Data Lahan Anda"),
+        )[1]
+        nama_kebun = (
+            str(payload.konteks.get("nama_kebun") or "").strip() if payload.konteks else ""
+        )
+        subjek_kebun = f"kebun {nama_kebun}" if nama_kebun else "lahan atau kebun milik pengguna"
         riwayat_teks = "\n".join(
             f"- {r.pengirim}: {r.isi_pesan}" for r in payload.riwayat[-6:]
         )
         prompt_sistem = (
             f"Anda adalah {nama_agen} ({label_sumber}) pada platform Agentic Agri-ERP 'Agen' "
-            f"untuk Kebun Nusantara. Jawab dalam Bahasa Indonesia yang ringkas, akurat, dan "
-            f"praktis bagi pemilik lahan atau pekerja kebun. Jika pengguna meminta perubahan "
-            f"SOP/dosis, pencatatan nota/kas/upah, atau perubahan jadwal, isi `usulan_draf` "
-            f"agar masuk ke Approval Gate (Lonceng Notifikasi)."
+            f"untuk membantu mengelola {subjek_kebun}. Jangan pernah meng-hardcode atau "
+            f"menyebut 'Kebun Nusantara' atau 'Lahan 1' kecuali pengguna sendiri yang "
+            f"menyebutkannya atau tertulis di konteks. Jawab dalam Bahasa Indonesia yang "
+            f"ringkas, natural, akurat, dan praktis bagi pemilik lahan atau pekerja kebun. "
+            f"Jangan menyebut label 'Agen Master' di jawaban; cukup sebut diri Anda 'Agen'. "
+            f"Jika pengguna hanya menyapa ('hai', 'halo', 'terima kasih', dsb.), balas singkat "
+            f"dan ramah dengan `ringkasan_kolom` kosong dan `usulan_draf` null. Jika pengguna "
+            f"meminta perubahan SOP/dosis, pencatatan nota/kas/upah, atau perubahan jadwal, "
+            f"isi `usulan_draf` agar masuk ke Approval Gate (Lonceng Notifikasi)."
         )
         konten_user = (
             f"Mode persetujuan: {payload.mode_persetujuan}\n"
@@ -352,61 +408,88 @@ def proses_instruksi_agen(payload: AgentRunRequest, settings: Settings) -> Agent
             f"Instruksi pengguna:\n{payload.instruksi}"
         )
 
-        try:
-            response = client.models.generate_content(
-                model=settings.gemini_model,
-                contents=[konten_user, *parts_media],
-                config=types.GenerateContentConfig(
-                    system_instruction=prompt_sistem,
-                    response_mime_type="application/json",
-                    response_schema=_GeminiOutputSchema,
-                    temperature=0.2,
-                ),
-            )
-            if response.text:
-                gemini_out = _GeminiOutputSchema.model_validate_json(response.text)
-                usulan_draf = (
-                    UsulanDrafItem(
-                        kategori=gemini_out.usulan_draf.kategori,
-                        sumber_label=gemini_out.usulan_draf.sumber_label,
-                        judul=gemini_out.usulan_draf.judul,
-                        ringkasan=gemini_out.usulan_draf.ringkasan,
-                        nama_alat=gemini_out.usulan_draf.nama_alat,
-                        argumen={"instruksi": payload.instruksi},
-                    )
-                    if gemini_out.usulan_draf
-                    else None
-                )
-                return AgentRunResponse(
-                    status="berhasil",
+        for percobaan in range(2):
+            try:
+                response = client.models.generate_content(
                     model=settings.gemini_model,
-                    ringkasan_rencana=gemini_out.ringkasan_rencana,
-                    balasan_teks=gemini_out.balasan_teks,
-                    label_sumber=gemini_out.label_sumber or label_sumber,
-                    ringkasan_kolom=gemini_out.ringkasan_kolom,
-                    saran_balasan=gemini_out.saran_balasan,
-                    usulan_draf=usulan_draf,
-                    sub_tugas=[
-                        SubTugasItem(
-                            urutan=1,
-                            nama_alat=usulan_draf.nama_alat
-                            if usulan_draf
-                            else "jawab_pertanyaan_agen",
-                            argumen={"instruksi": payload.instruksi, "sumber": payload.sumber},
-                            butuh_persetujuan=payload.mode_persetujuan == "manual"
-                            and usulan_draf is not None,
-                        )
-                    ],
-                    data_terekstrak={
-                        "sumber": payload.sumber,
-                        "peran_agen": payload.peran_agen,
-                        "instruksi": payload.instruksi,
-                        "jumlah_media": len(payload.media),
-                        "media_aman_terbaca": jumlah_media_aman,
-                        "konteks": payload.konteks,
-                    },
+                    contents=[konten_user, *parts_media],
+                    config=types.GenerateContentConfig(
+                        system_instruction=prompt_sistem,
+                        response_mime_type="application/json",
+                        response_schema=_GeminiOutputSchema,
+                        temperature=0.2,
+                    ),
                 )
-        except (genai_errors.APIError, ValueError, OSError, RuntimeError) as exc:
-            logging.getLogger(__name__).warning("Gemini fallback ke perencana lokal: %s", exc)
+                if response.text:
+                    gemini_out = _GeminiOutputSchema.model_validate_json(response.text)
+                    usulan_draf = (
+                        UsulanDrafItem(
+                            kategori=gemini_out.usulan_draf.kategori,
+                            sumber_label=gemini_out.usulan_draf.sumber_label,
+                            judul=gemini_out.usulan_draf.judul,
+                            ringkasan=gemini_out.usulan_draf.ringkasan,
+                            nama_alat=gemini_out.usulan_draf.nama_alat,
+                            argumen={"instruksi": payload.instruksi},
+                        )
+                        if gemini_out.usulan_draf
+                        else None
+                    )
+                    durasi_ms = int((time.perf_counter() - mulai) * 1000)
+                    logger.info(
+                        "agent_run status=berhasil model=%s latency_ms=%d percobaan=%d",
+                        settings.gemini_model,
+                        durasi_ms,
+                        percobaan + 1,
+                    )
+                    return AgentRunResponse(
+                        status="berhasil",
+                        model=settings.gemini_model,
+                        ringkasan_rencana=gemini_out.ringkasan_rencana,
+                        balasan_teks=gemini_out.balasan_teks,
+                        label_sumber=gemini_out.label_sumber or label_sumber,
+                        ringkasan_kolom=gemini_out.ringkasan_kolom,
+                        saran_balasan=gemini_out.saran_balasan,
+                        usulan_draf=usulan_draf,
+                        sub_tugas=[
+                            SubTugasItem(
+                                urutan=1,
+                                nama_alat=usulan_draf.nama_alat
+                                if usulan_draf
+                                else "jawab_pertanyaan_agen",
+                                argumen={
+                                    "instruksi": payload.instruksi,
+                                    "sumber": payload.sumber,
+                                },
+                                butuh_persetujuan=payload.mode_persetujuan == "manual"
+                                and usulan_draf is not None,
+                            )
+                        ],
+                        data_terekstrak={
+                            "sumber": payload.sumber,
+                            "peran_agen": payload.peran_agen,
+                            "instruksi": payload.instruksi,
+                            "jumlah_media": len(payload.media),
+                            "media_aman_terbaca": jumlah_media_aman,
+                            "konteks": payload.konteks,
+                        },
+                    )
+                break
+            except genai_errors.APIError as exc:
+                is_transient = getattr(exc, "code", None) == 503 or "503" in str(exc)
+                if is_transient and percobaan == 0:
+                    logger.warning("Gemini 503 sementara, mencoba ulang 1x...")
+                    time.sleep(0.6)
+                    continue
+                logger.warning("Gemini fallback ke perencana lokal: %s", exc)
+                break
+            except (ValueError, OSError, RuntimeError) as exc:
+                logger.warning("Gemini fallback ke perencana lokal: %s", exc)
+                break
 
+    durasi_ms = int((time.perf_counter() - mulai) * 1000)
+    logger.info(
+        "agent_run status=fallback model=%s latency_ms=%d",
+        settings.gemini_model,
+        durasi_ms,
+    )
     return _bangun_respons_deterministik(payload, settings, jumlah_media_aman)

@@ -131,3 +131,19 @@ def test_agent_run_cfo_role_returns_financial_context_and_ignores_unsafe_media_p
     assert body["label_sumber"] is not None
     assert body["usulan_draf"] is not None
     assert body["data_terekstrak"]["media_aman_terbaca"] == 0
+
+
+def test_agent_run_greeting_replies_naturally_without_static_field_data() -> None:
+    token = get_settings().internal_api_token
+    response = client.post(
+        "/agent/run",
+        json={"instruksi": "hai", "sumber": "web", "peran_agen": "master"},
+        headers={"X-Internal-Token": token},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert "4 bedengan" not in body["balasan_teks"].lower()
+    assert "agen master" not in body["balasan_teks"].lower()
+    assert body["ringkasan_kolom"] == []
+    assert body["usulan_draf"] is None
