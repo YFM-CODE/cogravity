@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     app_env: str = "local"
     internal_api_token: str = "cogravity-dev-internal-token"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     media_storage_path: str = "../storage-media"
 
 

@@ -5,6 +5,7 @@ from typing import Any
 
 from google.genai import errors as genai_errors
 from google.genai import types
+from pydantic import BaseModel, Field
 
 from app.config import Settings
 from app.genai_client import buat_klien_genai
@@ -15,6 +16,23 @@ from app.schemas import (
     SubTugasItem,
     UsulanDrafItem,
 )
+
+
+class _GeminiUsulanDraf(BaseModel):
+    kategori: str
+    sumber_label: str
+    judul: str
+    ringkasan: str
+    nama_alat: str
+
+
+class _GeminiOutputSchema(BaseModel):
+    ringkasan_rencana: str
+    balasan_teks: str
+    label_sumber: str | None = None
+    ringkasan_kolom: list[KolomRingkasanItem] = Field(default_factory=list)
+    saran_balasan: list[str] = Field(default_factory=list)
+    usulan_draf: _GeminiUsulanDraf | None = None
 
 PERAN_LABELS: dict[str, tuple[str, str]] = {
     "master": ("Agen Master", "Terhubung ke SOP & Lahan 1"),
@@ -341,22 +359,53 @@ def proses_instruksi_agen(payload: AgentRunRequest, settings: Settings) -> Agent
                 config=types.GenerateContentConfig(
                     system_instruction=prompt_sistem,
                     response_mime_type="application/json",
-                    response_schema=AgentRunResponse,
+                    response_schema=_GeminiOutputSchema,
                     temperature=0.2,
                 ),
             )
             if response.text:
-                parsed = AgentRunResponse.model_validate_json(response.text)
-                parsed.status = "berhasil"
-                parsed.model = settings.gemini_model
-                parsed.data_terekstrak = {
-                    **parsed.data_terekstrak,
-                    "sumber": payload.sumber,
-                    "peran_agen": payload.peran_agen,
-                    "jumlah_media": len(payload.media),
-                    "media_aman_terbaca": jumlah_media_aman,
-                }
-                return parsed
+                gemini_out = _GeminiOutputSchema.model_validate_json(response.text)
+                usulan_draf = (
+                    UsulanDrafItem(
+                        kategori=gemini_out.usulan_draf.kategori,
+                        sumber_label=gemini_out.usulan_draf.sumber_label,
+                        judul=gemini_out.usulan_draf.judul,
+                        ringkasan=gemini_out.usulan_draf.ringkasan,
+                        nama_alat=gemini_out.usulan_draf.nama_alat,
+                        argumen={"instruksi": payload.instruksi},
+                    )
+                    if gemini_out.usulan_draf
+                    else None
+                )
+                return AgentRunResponse(
+                    status="berhasil",
+                    model=settings.gemini_model,
+                    ringkasan_rencana=gemini_out.ringkasan_rencana,
+                    balasan_teks=gemini_out.balasan_teks,
+                    label_sumber=gemini_out.label_sumber or label_sumber,
+                    ringkasan_kolom=gemini_out.ringkasan_kolom,
+                    saran_balasan=gemini_out.saran_balasan,
+                    usulan_draf=usulan_draf,
+                    sub_tugas=[
+                        SubTugasItem(
+                            urutan=1,
+                            nama_alat=usulan_draf.nama_alat
+                            if usulan_draf
+                            else "jawab_pertanyaan_agen",
+                            argumen={"instruksi": payload.instruksi, "sumber": payload.sumber},
+                            butuh_persetujuan=payload.mode_persetujuan == "manual"
+                            and usulan_draf is not None,
+                        )
+                    ],
+                    data_terekstrak={
+                        "sumber": payload.sumber,
+                        "peran_agen": payload.peran_agen,
+                        "instruksi": payload.instruksi,
+                        "jumlah_media": len(payload.media),
+                        "media_aman_terbaca": jumlah_media_aman,
+                        "konteks": payload.konteks,
+                    },
+                )
         except (genai_errors.APIError, ValueError, OSError, RuntimeError) as exc:
             logging.getLogger(__name__).warning("Gemini fallback ke perencana lokal: %s", exc)
 
