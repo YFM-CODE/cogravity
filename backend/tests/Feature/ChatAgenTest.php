@@ -48,6 +48,7 @@ class ChatAgenTest extends TestCase
                 ->component('Agen/ChatAgen')
                 ->where('mode', 'aktif')
                 ->where('sesiAktif.id', $sesi->id)
+                ->has('sesiAktif.pesan_obrolan', $sesi->pesanObrolan()->count())
             );
     }
 

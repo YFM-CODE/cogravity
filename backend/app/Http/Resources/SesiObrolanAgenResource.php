@@ -33,8 +33,9 @@ class SesiObrolanAgenResource extends JsonResource
             'waktu_ringkas' => $isHariIni
                 ? $carbonWaktu->format('H.i')
                 : $carbonWaktu->translatedFormat('d M'),
-            'pesan_obrolan' => PesanObrolanAgenResource::collection(
-                $this->whenLoaded('pesanObrolan'),
+            'pesan_obrolan' => $this->whenLoaded(
+                'pesanObrolan',
+                fn () => PesanObrolanAgenResource::collection($this->pesanObrolan)->resolve(),
             ),
         ];
     }
