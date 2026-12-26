@@ -1,9 +1,23 @@
+import pytest
 from fastapi.testclient import TestClient
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.main import app
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _mock_offline_settings() -> None:
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        _env_file=None,
+        app_env="testing",
+        internal_api_token="cogravity-dev-internal-token",
+        gemini_api_key="",
+        gemini_model="gemini-3.5-flash-lite",
+    )
+    yield
+    app.dependency_overrides.clear()
 
 
 def test_health_endpoint_returns_sehat_and_genai_sdk_status() -> None:
