@@ -267,6 +267,14 @@ export default function DrafApprovalDrawer({
                                     ))}
                                 </div>
                             )}
+
+                            {Object.entries(form.errors)
+                                .filter(([key]) => key === 'spesifikasi' || key.startsWith('spesifikasi.'))
+                                .map(([key, message]) => (
+                                    <span key={key} className="text-[11.5px] text-red-600">
+                                        {message}
+                                    </span>
+                                ))}
                         </div>
                     </div>
 

@@ -100,6 +100,9 @@ export default function RiwayatObrolanPanel({
 
     const hapusSesi = (sesi: SesiObrolanItem) => {
         setMenuOpenId(null);
+        if (!window.confirm(`Hapus obrolan "${sesi.judul}"?`)) {
+            return;
+        }
         router.delete(`/agen/sesi/${sesi.id}`, {
             preserveScroll: true,
             onSuccess: () => onShowToast('Obrolan dihapus.'),
