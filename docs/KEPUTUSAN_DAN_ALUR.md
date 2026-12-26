@@ -6,7 +6,8 @@ Dokumen ini menjadi catatan resmi setiap keputusan, alur, dan konfirmasi penggun
 > 1. Desain di **Google Stitch** (`cogravity`) hanya berfungsi sebagai **referensi awal**, bukan acuan kaku.
 > 2. **Wajib kirim response konfirmasi terlebih dahulu sebelum penerapan kode** (mencakup ringkasan alur, layout/bentuk UI, komponen yang disentuh, serta pertanyaan singkat bila masih ada pilihan terbuka) — **jangan langsung menerapkan sebelum disetujui pengguna**.
 > 3. Setiap kemauan, preferensi, keputusan desain, dan alur yang dikonfirmasi pengguna **wajib dicatat di dokumen ini** agar konteks selalu terjaga dan setiap fitur ter-track.
-> 4. Selalu patuhi standar arsitektur `.agents/skills/standardisasi-laravel/SKILL.md` dan verifikasi nyata sebelum menyatakan selesai.
+> 4. **Wajib tampilkan rencana pesan commit terlebih dahulu untuk dikonfirmasi/diedit pengguna sebelum menjalankan `git commit`**, dengan pemisahan commit per topik/modul yang rapi.
+> 5. Selalu patuhi standar arsitektur `.agents/skills/standardisasi-laravel/SKILL.md` dan verifikasi nyata sebelum menyatakan selesai.
 
 ---
 
@@ -59,3 +60,14 @@ Dikonfirmasi pengguna pada **2026-12-26**:
 - **Header tanpa pill/oval di samping `Chat Agen`:** Ganti label oval `Obrolan Baru` / `Revisi Draf Aktif` menjadi teks biasa yang bersih (`Obrolan Baru`).
 - **Menu Titik Tiga (`...`) pada Riwayat Obrolan:** Setiap item obrolan memiliki menu aksi **Edit judul**, **Pin / Lepas Pin** (`disematkan`), dan **Hapus** (soft delete).
 - **Pola URL (Opsi C — 2026-12-26):** `GET /agen` selalu membuka **Obrolan Baru** (tanpa `?mode=baru`), sedangkan membuka riwayat obrolan menggunakan `GET /agen?sesi={id}`.
+
+---
+
+## Backlog Terjadwal (Temuan Audit `ponytail-audit` — 2026-12-26)
+
+Temuan **#1–#5, #7–#11, dan #13** telah diperbaiki dan diverifikasi (21/21 PHPUnit tests pass, `tsc --noEmit`, `vite build`, dan `pint --test` lulus). Dua item berikut sengaja dicatat untuk dikerjakan pada fase berikutnya:
+
+| ID | Item | Status | Rencana Fase |
+| :--- | :--- | :--- | :--- |
+| **#6** | **Autentikasi & cek kepemilikan `id_user` pada `/agen/*`** (`routes/web.php`, `ChatAgenController.php`) | Belum dikerjakan | Wajib diaktifkan bersamaan dengan modul **Autentikasi 2 Peran** (`/masuk`, `/daftar`) sebelum rilis/deploy publik |
+| **#12** | **Pencarian riwayat obrolan ke server** (`RiwayatObrolanPanel.tsx`, `QueryFilterHelper`) | Belum dikerjakan | Saat ini memakai filter judul sisi klien (maks. 30 sesi). Sambungkan ke query backend (`?search=`) dengan debounce ketika jumlah obrolan sudah > 30 agar ikut mencari ke isi pesan |
