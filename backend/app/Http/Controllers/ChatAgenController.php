@@ -68,23 +68,13 @@ class ChatAgenController extends Controller
 
     public function kirimPesan(KirimPesanAgenRequest $request): RedirectResponse
     {
-        DB::beginTransaction();
+        $hasil = $this->chatAgenHandler->kirimPesan(
+            idUser: Auth::id(),
+            payload: $request->validated(),
+            lampiran: $request->file('lampiran'),
+        );
 
-        try {
-            $hasil = $this->chatAgenHandler->kirimPesan(
-                idUser: Auth::id(),
-                payload: $request->validated(),
-                lampiran: $request->file('lampiran'),
-            );
-
-            DB::commit();
-
-            return redirect()->to('/agen?sesi='.$hasil['sesi']->id);
-        } catch (\Throwable $e) {
-            DB::rollBack();
-
-            throw $e;
-        }
+        return redirect()->to('/agen?sesi='.$hasil['sesi']->id);
     }
 
     public function ubahJudul(UbahJudulSesiAgenRequest $request, string $id): RedirectResponse
@@ -134,7 +124,12 @@ class ChatAgenController extends Controller
 
             DB::commit();
 
-            return redirect()->to('/agen');
+            $sebelumnya = url()->previous();
+            if (str_contains($sebelumnya, 'sesi='.$id)) {
+                return redirect()->to('/agen');
+            }
+
+            return back();
         } catch (\Throwable $e) {
             DB::rollBack();
 
@@ -194,6 +189,10 @@ class ChatAgenController extends Controller
             DB::commit();
 
             return back();
+        } catch (\DomainException $e) {
+            DB::rollBack();
+
+            abort(409, $e->getMessage());
         } catch (\Throwable $e) {
             DB::rollBack();
 
@@ -210,6 +209,8 @@ class ChatAgenController extends Controller
             abort(404);
         }
 
-        return response()->file($safePath);
+        return response()->file($safePath, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

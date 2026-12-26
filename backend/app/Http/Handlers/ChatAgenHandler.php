@@ -12,7 +12,9 @@ use App\Interfaces\PesanObrolanAgenInterface;
 use App\Interfaces\SesiObrolanAgenInterface;
 use App\Models\DrafPersetujuanAgen;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -38,26 +40,25 @@ class ChatAgenHandler implements ChatAgenHandlerInterface
             $sesi = $this->sesiRepository->findWithPesan((string) $payload['id_sesi_obrolan_agen']);
         }
 
-        if (! $sesi) {
-            $judulAwal = $lampiran
-                ? 'Lampiran: '.$lampiran->getClientOriginalName()
-                : Str::limit($isiPesan, 54, '...');
-
-            $sesi = $this->sesiRepository->create([
-                'id_user' => $idUser,
-                'judul' => $judulAwal,
-                'peran_agen' => $peranAgen,
-                'mode_persetujuan' => $modePersetujuan,
-                'waktu_pesan_terakhir' => $sekarang,
-            ]);
+        $riwayatSebelumnya = [];
+        if ($sesi) {
+            $riwayatSebelumnya = $this->pesanRepository->getRiwayatTerakhir($sesi->id, 6)
+                ->map(fn ($p) => [
+                    'pengirim' => $p->pengirim,
+                    'isi_pesan' => $p->isi_pesan,
+                ])
+                ->values()
+                ->all();
         }
 
+        $storedPath = null;
         $dataLampiran = null;
         $mediaUntukAgen = [];
 
         if ($lampiran) {
-            $storedPath = Storage::disk('media')->putFile('chat-agen', $lampiran);
-            if ($storedPath !== false) {
+            $uploaded = Storage::disk('media')->putFile('chat-agen', $lampiran);
+            if ($uploaded !== false) {
+                $storedPath = $uploaded;
                 $basename = basename($storedPath);
                 $mimeType = $lampiran->getMimeType() ?: 'image/jpeg';
                 $isGambar = str_starts_with($mimeType, 'image/');
@@ -79,25 +80,6 @@ class ChatAgenHandler implements ChatAgenHandlerInterface
             }
         }
 
-        $riwayatSebelumnya = $this->pesanRepository->getRiwayatTerakhir($sesi->id, 6)
-            ->map(fn ($p) => [
-                'pengirim' => $p->pengirim,
-                'isi_pesan' => $p->isi_pesan,
-            ])
-            ->values()
-            ->all();
-
-        $this->pesanRepository->create([
-            'id_sesi_obrolan_agen' => $sesi->id,
-            'pengirim' => 'pengguna',
-            'peran_agen' => $peranAgen,
-            'isi_pesan' => $isiPesan,
-            'lampiran' => $dataLampiran,
-            'metadata_agen' => [
-                'waktu_label' => $waktuLabel,
-            ],
-        ]);
-
         try {
             $hasilAgen = $this->agenAiService->jalankanAgen([
                 'instruksi' => $isiPesan,
@@ -118,65 +100,111 @@ class ChatAgenHandler implements ChatAgenHandlerInterface
             ];
         }
 
-        $drafBaru = null;
-        $usulanDraf = $hasilAgen['usulan_draf'] ?? null;
+        try {
+            return DB::transaction(function () use (
+                $sesi,
+                $idUser,
+                $lampiran,
+                $isiPesan,
+                $peranAgen,
+                $modePersetujuan,
+                $sekarang,
+                $waktuLabel,
+                $dataLampiran,
+                $hasilAgen,
+            ): array {
+                if (! $sesi) {
+                    $judulAwal = $lampiran
+                        ? 'Lampiran: '.$lampiran->getClientOriginalName()
+                        : Str::limit($isiPesan, 54, '...');
 
-        if (is_array($usulanDraf) && ! empty($usulanDraf['judul'])) {
-            $statusDraf = $modePersetujuan === ModePersetujuanAgenEnum::OTOMATIS->value
-                ? StatusDrafPersetujuanEnum::DISETUJUI->value
-                : StatusDrafPersetujuanEnum::MENUNGGU->value;
+                    $sesi = $this->sesiRepository->create([
+                        'id_user' => $idUser,
+                        'judul' => $judulAwal,
+                        'peran_agen' => $peranAgen,
+                        'mode_persetujuan' => $modePersetujuan,
+                        'waktu_pesan_terakhir' => $sekarang,
+                    ]);
+                }
 
-            $drafBaru = $this->drafRepository->create([
-                'id_sesi_obrolan_agen' => $sesi->id,
-                'kategori' => (string) ($usulanDraf['kategori'] ?? 'Usulan Agen AI'),
-                'sumber_label' => (string) ($usulanDraf['sumber_label'] ?? 'Chat Agen'),
-                'judul' => (string) $usulanDraf['judul'],
-                'ringkasan' => (string) ($usulanDraf['ringkasan'] ?? $isiPesan),
-                'spesifikasi' => $hasilAgen['ringkasan_kolom'] ?? [],
-                'status' => $statusDraf,
-                'diputuskan_pada' => $statusDraf === StatusDrafPersetujuanEnum::DISETUJUI->value ? $sekarang : null,
-            ]);
+                $this->pesanRepository->create([
+                    'id_sesi_obrolan_agen' => $sesi->id,
+                    'pengirim' => 'pengguna',
+                    'peran_agen' => $peranAgen,
+                    'isi_pesan' => $isiPesan,
+                    'lampiran' => $dataLampiran,
+                    'metadata_agen' => [
+                        'waktu_label' => $waktuLabel,
+                    ],
+                ]);
+
+                $drafBaru = null;
+                $usulanDraf = $hasilAgen['usulan_draf'] ?? null;
+
+                if (is_array($usulanDraf) && ! empty($usulanDraf['judul'])) {
+                    $statusDraf = $modePersetujuan === ModePersetujuanAgenEnum::OTOMATIS->value
+                        ? StatusDrafPersetujuanEnum::DISETUJUI->value
+                        : StatusDrafPersetujuanEnum::MENUNGGU->value;
+
+                    $drafBaru = $this->drafRepository->create([
+                        'id_sesi_obrolan_agen' => $sesi->id,
+                        'kategori' => (string) ($usulanDraf['kategori'] ?? 'Usulan Agen AI'),
+                        'sumber_label' => (string) ($usulanDraf['sumber_label'] ?? 'Chat Agen'),
+                        'judul' => (string) $usulanDraf['judul'],
+                        'ringkasan' => (string) ($usulanDraf['ringkasan'] ?? $isiPesan),
+                        'spesifikasi' => $hasilAgen['ringkasan_kolom'] ?? [],
+                        'status' => $statusDraf,
+                        'diputuskan_pada' => $statusDraf === StatusDrafPersetujuanEnum::DISETUJUI->value ? $sekarang : null,
+                    ]);
+                }
+
+                $this->pesanRepository->create([
+                    'id_sesi_obrolan_agen' => $sesi->id,
+                    'pengirim' => 'agen',
+                    'peran_agen' => $peranAgen,
+                    'isi_pesan' => (string) ($hasilAgen['balasan_teks'] ?? 'Instruksi telah diproses.'),
+                    'metadata_agen' => [
+                        'waktu_label' => $waktuLabel,
+                        'label_sumber' => $hasilAgen['label_sumber'] ?? null,
+                        'ringkasan_kolom' => $hasilAgen['ringkasan_kolom'] ?? [],
+                        'saran_balasan' => $hasilAgen['saran_balasan'] ?? [],
+                        'id_draf_persetujuan' => $drafBaru?->id,
+                    ],
+                ]);
+
+                $updateSesi = [
+                    'peran_agen' => $peranAgen,
+                    'mode_persetujuan' => $modePersetujuan,
+                    'waktu_pesan_terakhir' => Carbon::now('Asia/Jakarta'),
+                ];
+
+                if ($drafBaru) {
+                    $updateSesi['konteks_draf'] = [
+                        'id_draf' => $drafBaru->id,
+                        'judul_draf' => 'Draf Aktif · '.$drafBaru->judul,
+                        'status_label' => $drafBaru->status === StatusDrafPersetujuanEnum::DISETUJUI->value
+                            ? 'Disetujui Otomatis'
+                            : 'Menunggu Persetujuan',
+                        'nama_lampiran' => $dataLampiran['nama_berkas'] ?? $drafBaru->kategori,
+                        'lokasi' => 'Kebun Nusantara',
+                        'gambar_pratinjau' => $dataLampiran['url'] ?? '/images/welcome/lahan_kebun_utara.jpg',
+                    ];
+                }
+
+                $sesiTerbaru = $this->sesiRepository->update($sesi->id, $updateSesi);
+
+                return [
+                    'sesi' => $sesiTerbaru,
+                    'draf' => $drafBaru,
+                ];
+            });
+        } catch (\Throwable $e) {
+            if ($storedPath !== null) {
+                Storage::disk('media')->delete($storedPath);
+            }
+
+            throw $e;
         }
-
-        $this->pesanRepository->create([
-            'id_sesi_obrolan_agen' => $sesi->id,
-            'pengirim' => 'agen',
-            'peran_agen' => $peranAgen,
-            'isi_pesan' => (string) ($hasilAgen['balasan_teks'] ?? 'Instruksi telah diproses.'),
-            'metadata_agen' => [
-                'waktu_label' => $waktuLabel,
-                'label_sumber' => $hasilAgen['label_sumber'] ?? null,
-                'ringkasan_kolom' => $hasilAgen['ringkasan_kolom'] ?? [],
-                'saran_balasan' => $hasilAgen['saran_balasan'] ?? [],
-                'id_draf_persetujuan' => $drafBaru?->id,
-            ],
-        ]);
-
-        $updateSesi = [
-            'peran_agen' => $peranAgen,
-            'mode_persetujuan' => $modePersetujuan,
-            'waktu_pesan_terakhir' => Carbon::now('Asia/Jakarta'),
-        ];
-
-        if ($drafBaru) {
-            $updateSesi['konteks_draf'] = [
-                'id_draf' => $drafBaru->id,
-                'judul_draf' => 'Draf Aktif · '.$drafBaru->judul,
-                'status_label' => $drafBaru->status === StatusDrafPersetujuanEnum::DISETUJUI->value
-                    ? 'Disetujui Otomatis'
-                    : 'Menunggu Persetujuan',
-                'nama_lampiran' => $dataLampiran['nama_berkas'] ?? $drafBaru->kategori,
-                'lokasi' => 'Kebun Nusantara',
-                'gambar_pratinjau' => $dataLampiran['url'] ?? '/images/welcome/lahan_kebun_utara.jpg',
-            ];
-        }
-
-        $sesiTerbaru = $this->sesiRepository->update($sesi->id, $updateSesi);
-
-        return [
-            'sesi' => $sesiTerbaru,
-            'draf' => $drafBaru,
-        ];
     }
 
     public function editDraf(string $idDraf, array $data): DrafPersetujuanAgen
@@ -216,6 +244,15 @@ class ChatAgenHandler implements ChatAgenHandlerInterface
             StatusDrafPersetujuanEnum::DIHAPUS->value,
         ], true)) {
             throw new \DomainException('Keputusan draf tidak valid.');
+        }
+
+        $drafSaatIni = $this->drafRepository->find($idDraf);
+        if (! $drafSaatIni) {
+            throw new ModelNotFoundException('Draf persetujuan tidak ditemukan.');
+        }
+
+        if ($drafSaatIni->status !== StatusDrafPersetujuanEnum::MENUNGGU->value) {
+            throw new \DomainException('Draf ini sudah diputuskan sebelumnya.');
         }
 
         $draf = $this->drafRepository->update($idDraf, [

@@ -8,15 +8,16 @@ use Illuminate\Support\Facades\Http;
 
 class AgenAiService implements AgenAiInterface
 {
-    private function client(): PendingRequest
+    private function client(bool $withRetry = false): PendingRequest
     {
-        return Http::baseUrl((string) config('services.ai_agent.base_url'))
+        $request = Http::baseUrl((string) config('services.ai_agent.base_url'))
             ->timeout((int) config('services.ai_agent.timeout', 30))
-            ->retry(2, 200, throw: false)
             ->acceptJson()
             ->withHeaders([
                 'X-Internal-Token' => (string) config('services.ai_agent.internal_token'),
             ]);
+
+        return $withRetry ? $request->retry(2, 200, throw: false) : $request;
     }
 
     /**
@@ -24,7 +25,7 @@ class AgenAiService implements AgenAiInterface
      */
     public function cekKesehatan(): array
     {
-        $response = $this->client()->get('/health');
+        $response = $this->client(withRetry: true)->get('/health');
 
         if (! $response->successful()) {
             throw new \RuntimeException('Layanan Agen AI tidak merespons dengan benar.');
@@ -39,7 +40,7 @@ class AgenAiService implements AgenAiInterface
      */
     public function jalankanAgen(array $payload): array
     {
-        $response = $this->client()->post('/agent/run', $payload);
+        $response = $this->client(withRetry: false)->post('/agent/run', $payload);
 
         if (! $response->successful()) {
             throw new \RuntimeException('Gagal menjalankan Layanan Agen AI.');

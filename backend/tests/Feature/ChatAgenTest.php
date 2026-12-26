@@ -58,7 +58,7 @@ class ChatAgenTest extends TestCase
                 ->once()
                 ->andReturn([
                     'status' => 'stub_siap',
-                    'model' => 'gemini-2.5-flash',
+                    'model' => 'gemini-3.5-flash-lite',
                     'ringkasan_rencana' => 'Rencana pembaruan dosis kocor.',
                     'balasan_teks' => 'Draf revisi dosis kocor 1,5 ml/L sudah disiapkan.',
                     'label_sumber' => 'Terhubung ke SOP & Lahan 1',
@@ -113,7 +113,7 @@ class ChatAgenTest extends TestCase
                 ->once()
                 ->andReturn([
                     'status' => 'stub_siap',
-                    'model' => 'gemini-2.5-flash',
+                    'model' => 'gemini-3.5-flash-lite',
                     'ringkasan_rencana' => 'Ekstraksi foto nota.',
                     'balasan_teks' => 'Foto nota pupuk berhasil dibaca.',
                     'ringkasan_kolom' => [],
@@ -236,11 +236,65 @@ class ChatAgenTest extends TestCase
             'disematkan' => true,
         ]);
 
-        // Hapus sesi (soft delete)
-        $this->delete('/agen/sesi/'.$sesi->id)->assertRedirect('/agen');
+        // Hapus sesi (soft delete) saat berada di sesi tersebut
+        $this->from('/agen?sesi='.$sesi->id)
+            ->delete('/agen/sesi/'.$sesi->id)
+            ->assertRedirect('/agen');
 
         $this->assertSoftDeleted('sesi_obrolan_agen', [
             'id' => $sesi->id,
+        ]);
+    }
+
+    public function test_route_dengan_id_bukan_uuid_mengembalikan_404(): void
+    {
+        $this->patch('/agen/sesi/bukan-uuid/pin', ['disematkan' => true])
+            ->assertNotFound();
+
+        $this->patch('/agen/draf/bukan-uuid', [
+            'status' => StatusDrafPersetujuanEnum::DISETUJUI->value,
+        ])->assertNotFound();
+    }
+
+    public function test_draf_yang_sudah_diputuskan_tidak_bisa_diubah_statusnya_lagi(): void
+    {
+        $draf = DrafPersetujuanAgen::query()->create([
+            'kategori' => 'Revisi SOP Kebun',
+            'sumber_label' => 'Agen Master',
+            'judul' => 'Draf Final',
+            'ringkasan' => 'Sudah disetujui sebelumnya.',
+            'status' => StatusDrafPersetujuanEnum::DISETUJUI->value,
+        ]);
+
+        $this->patch('/agen/draf/'.$draf->id, [
+            'status' => StatusDrafPersetujuanEnum::DIHAPUS->value,
+        ])->assertStatus(409);
+
+        $this->assertDatabaseHas('draf_persetujuan_agen', [
+            'id' => $draf->id,
+            'status' => StatusDrafPersetujuanEnum::DISETUJUI->value,
+        ]);
+    }
+
+    public function test_hapus_sesi_lain_tidak_mengarahkan_keluar_dari_sesi_aktif(): void
+    {
+        $sesiAktif = SesiObrolanAgen::query()->create([
+            'judul' => 'Sesi Aktif',
+            'peran_agen' => PeranAgenEnum::MASTER->value,
+            'mode_persetujuan' => ModePersetujuanAgenEnum::MANUAL->value,
+        ]);
+        $sesiLain = SesiObrolanAgen::query()->create([
+            'judul' => 'Sesi Lain',
+            'peran_agen' => PeranAgenEnum::MASTER->value,
+            'mode_persetujuan' => ModePersetujuanAgenEnum::MANUAL->value,
+        ]);
+
+        $this->from('/agen?sesi='.$sesiAktif->id)
+            ->delete('/agen/sesi/'.$sesiLain->id)
+            ->assertRedirect('/agen?sesi='.$sesiAktif->id);
+
+        $this->assertSoftDeleted('sesi_obrolan_agen', [
+            'id' => $sesiLain->id,
         ]);
     }
 

@@ -7,7 +7,6 @@ use App\Interfaces\SesiObrolanAgenInterface;
 use App\Models\SesiObrolanAgen;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class SesiObrolanAgenRepository implements SesiObrolanAgenInterface
 {
@@ -42,11 +41,6 @@ class SesiObrolanAgenRepository implements SesiObrolanAgenInterface
         );
     }
 
-    public function getAllSesi(array $filters = [], int $perPage = 30): LengthAwarePaginator
-    {
-        return $this->buildFilteredQuery($filters)->paginate($perPage);
-    }
-
     public function getDaftarRingkas(array $filters = [], int $limit = 30): Collection
     {
         return $this->buildFilteredQuery($filters)->limit($limit)->get();
@@ -55,18 +49,6 @@ class SesiObrolanAgenRepository implements SesiObrolanAgenInterface
     public function findWithPesan(string $id): ?SesiObrolanAgen
     {
         return SesiObrolanAgen::with(['pesanObrolan'])->find($id);
-    }
-
-    public function findTerbaru(?string $peranAgen = null): ?SesiObrolanAgen
-    {
-        return SesiObrolanAgen::with(['pesanObrolan'])
-            ->when(
-                $peranAgen && $peranAgen !== 'semua',
-                fn (Builder $q) => $q->where('peran_agen', $peranAgen),
-            )
-            ->orderByDesc('waktu_pesan_terakhir')
-            ->orderByDesc('created_at')
-            ->first();
     }
 
     public function create(array $data): SesiObrolanAgen

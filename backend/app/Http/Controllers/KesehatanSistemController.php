@@ -16,7 +16,12 @@ class KesehatanSistemController extends Controller
 
     public function status(): JsonResponse
     {
-        DB::select('SELECT 1');
+        $dbSehat = true;
+        try {
+            DB::select('SELECT 1');
+        } catch (\Throwable) {
+            $dbSehat = false;
+        }
 
         try {
             $statusAgen = $this->agenAiService->cekKesehatan();
@@ -26,11 +31,13 @@ class KesehatanSistemController extends Controller
 
         return Api::response(
             [
-                'basis_data' => 'terhubung',
+                'basis_data' => $dbSehat ? 'terhubung' : 'tidak_terhubung',
                 'agen_ai' => $statusAgen,
             ],
-            'Status kesehatan sistem berhasil diambil.',
-            Response::HTTP_OK,
+            $dbSehat
+                ? 'Status kesehatan sistem berhasil diambil.'
+                : 'Basis data tidak dapat dijangkau.',
+            $dbSehat ? Response::HTTP_OK : Response::HTTP_SERVICE_UNAVAILABLE,
         );
     }
 }
