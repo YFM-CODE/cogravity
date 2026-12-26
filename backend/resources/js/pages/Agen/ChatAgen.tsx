@@ -1,15 +1,15 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import DrafApprovalDrawer from '@/components/agen/DrafApprovalDrawer';
 import ObrolanBaruStage from '@/components/agen/ObrolanBaruStage';
 import RiwayatObrolanPanel from '@/components/agen/RiwayatObrolanPanel';
 import RuangObrolanAktif from '@/components/agen/RuangObrolanAktif';
 import AgenAppLayout from '@/layouts/AgenAppLayout';
-import type { DrafPersetujuanItem, FilterPeranAgen, SesiObrolanItem } from '@/types/agen';
+import type { DrafPersetujuanItem, SesiObrolanItem } from '@/types/agen';
 
 interface ChatAgenProps {
     mode: 'aktif' | 'baru';
-    filterPeran: FilterPeranAgen;
     filterPencarian: string;
     daftarSesi: SesiObrolanItem[];
     sesiAktif: SesiObrolanItem | null;
@@ -19,7 +19,6 @@ interface ChatAgenProps {
 
 export default function ChatAgen({
     mode,
-    filterPeran,
     filterPencarian,
     daftarSesi,
     sesiAktif,
@@ -27,44 +26,66 @@ export default function ChatAgen({
     notifikasiArsip,
 }: ChatAgenProps) {
     const [searchQuery, setSearchQuery] = useState(filterPencarian);
-    const [peranAktif, setPeranAktif] = useState<FilterPeranAgen>(filterPeran);
     const [notifOpen, setNotifOpen] = useState(false);
+    const [drafTerpilihId, setDrafTerpilihId] = useState<string | null>(null);
+    const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-    const isSubAgen = mode === 'aktif' && sesiAktif !== null && sesiAktif.peran_agen !== 'master';
+    const semuaDraf = [...notifikasiMenunggu, ...notifikasiArsip];
+    const drafTerpilih = drafTerpilihId
+        ? (semuaDraf.find((d) => d.id === drafTerpilihId) ?? null)
+        : null;
 
     return (
         <AgenAppLayout
             activeMenu="agen"
             breadcrumbCurrent="Chat Agen"
-            breadcrumbSub={isSubAgen ? sesiAktif?.label_agen : null}
-            statusPill={mode === 'baru' ? 'Obrolan Baru' : sesiAktif?.konteks_draf ? 'Revisi Draf Aktif' : null}
+            statusPill={
+                mode === 'baru'
+                    ? 'Obrolan Baru'
+                    : sesiAktif?.konteks_draf
+                      ? 'Revisi Draf Aktif'
+                      : null
+            }
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             notifikasiMenunggu={notifikasiMenunggu}
             notifikasiArsip={notifikasiArsip}
             notifOpen={notifOpen}
             onToggleNotif={(next) => setNotifOpen(next ?? !notifOpen)}
+            onSelectDraf={(draf) => setDrafTerpilihId(draf.id)}
+            toastMessage={toastMessage}
+            onClearToast={() => setToastMessage(null)}
         >
-            <Head title="Chat Agen — Kebun Nusantara" />
+            <Head title="Agen — Kebun Nusantara" />
 
             <main className="flex min-h-0 flex-1 overflow-hidden">
                 <RiwayatObrolanPanel
                     daftarSesi={daftarSesi}
                     sesiAktifId={mode === 'aktif' ? (sesiAktif?.id ?? null) : null}
-                    filterPeran={peranAktif}
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
-                    onFilterPeran={setPeranAktif}
                     onNewChat={() => router.get('/agen', { mode: 'baru' })}
                     onSelectSesi={(id) => router.get('/agen', { sesi: id })}
                 />
 
                 {mode === 'aktif' && sesiAktif ? (
-                    <RuangObrolanAktif key={sesiAktif.id} sesi={sesiAktif} onOpenNotif={() => setNotifOpen(true)} />
+                    <RuangObrolanAktif
+                        key={sesiAktif.id}
+                        sesi={sesiAktif}
+                        semuaDraf={semuaDraf}
+                        onOpenDraf={(draf) => setDrafTerpilihId(draf.id)}
+                        onOpenNotif={() => setNotifOpen(true)}
+                    />
                 ) : (
                     <ObrolanBaruStage />
                 )}
             </main>
+
+            <DrafApprovalDrawer
+                draf={drafTerpilih}
+                onClose={() => setDrafTerpilihId(null)}
+                onShowToast={setToastMessage}
+            />
         </AgenAppLayout>
     );
 }

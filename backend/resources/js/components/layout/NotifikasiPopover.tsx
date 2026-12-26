@@ -9,6 +9,7 @@ interface NotifikasiPopoverProps {
     menunggu: DrafPersetujuanItem[];
     arsip: DrafPersetujuanItem[];
     onShowToast: (pesan: string) => void;
+    onSelectDraf?: (draf: DrafPersetujuanItem) => void;
 }
 
 export default function NotifikasiPopover({
@@ -17,6 +18,7 @@ export default function NotifikasiPopover({
     menunggu,
     arsip,
     onShowToast,
+    onSelectDraf,
 }: NotifikasiPopoverProps) {
     const [activeTab, setActiveTab] = useState<'menunggu' | 'arsip'>('menunggu');
     const [processingId, setProcessingId] = useState<string | null>(null);
@@ -59,11 +61,9 @@ export default function NotifikasiPopover({
             >
                 <div className="border-b border-cream-border bg-cream/70 px-4 pt-3.5">
                     <div className="flex items-center justify-between gap-2 pb-2.5">
-                        <div className="flex items-center gap-2">
-                            <h2 className="font-headline m-0 text-[15px] font-semibold text-ink">
-                                Notifikasi Approval Gate
-                            </h2>
-                        </div>
+                        <h2 className="font-headline m-0 text-[15px] font-semibold text-ink">
+                            Notifikasi Approval Gate
+                        </h2>
                         <button
                             type="button"
                             onClick={onClose}
@@ -82,7 +82,7 @@ export default function NotifikasiPopover({
                             onClick={() => setActiveTab('menunggu')}
                             className={`-mb-px cursor-pointer border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
                                 activeTab === 'menunggu'
-                                    ? 'border-obsidian text-ink font-semibold'
+                                    ? 'border-obsidian font-semibold text-ink'
                                     : 'border-transparent text-ink-muted hover:text-ink'
                             }`}
                         >
@@ -95,7 +95,7 @@ export default function NotifikasiPopover({
                             onClick={() => setActiveTab('arsip')}
                             className={`-mb-px cursor-pointer border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
                                 activeTab === 'arsip'
-                                    ? 'border-obsidian text-ink font-semibold'
+                                    ? 'border-obsidian font-semibold text-ink'
                                     : 'border-transparent text-ink-muted hover:text-ink'
                             }`}
                         >
@@ -138,20 +138,16 @@ export default function NotifikasiPopover({
 
                                 {activeTab === 'menunggu' ? (
                                     <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-                                        {item.id_sesi_obrolan_agen && (
+                                        {onSelectDraf && (
                                             <button
                                                 type="button"
                                                 onClick={() => {
                                                     onClose();
-                                                    router.get(
-                                                        '/agen',
-                                                        { sesi: item.id_sesi_obrolan_agen },
-                                                        { preserveState: false },
-                                                    );
+                                                    onSelectDraf(item);
                                                 }}
                                                 className="inline-flex cursor-pointer items-center rounded-full border border-cream-border bg-cream px-3 py-1 text-[12px] font-medium text-ink transition-colors hover:bg-cream-dim"
                                             >
-                                                Edit di Chat
+                                                Tinjau &amp; Edit
                                             </button>
                                         )}
                                         <button
@@ -172,7 +168,7 @@ export default function NotifikasiPopover({
                                         </button>
                                     </div>
                                 ) : (
-                                    <div className="pt-1">
+                                    <div className="flex items-center justify-between pt-1">
                                         <span
                                             className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                                                 item.status === 'disetujui'
@@ -184,6 +180,18 @@ export default function NotifikasiPopover({
                                                 ? 'Disetujui ✓'
                                                 : 'Dihapus ke Arsip'}
                                         </span>
+                                        {onSelectDraf && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    onClose();
+                                                    onSelectDraf(item);
+                                                }}
+                                                className="cursor-pointer border-0 bg-transparent text-[12px] font-medium text-ink-muted hover:text-ink"
+                                            >
+                                                Detail
+                                            </button>
+                                        )}
                                     </div>
                                 )}
                             </div>

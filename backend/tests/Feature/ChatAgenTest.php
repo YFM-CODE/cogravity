@@ -156,6 +156,57 @@ class ChatAgenTest extends TestCase
         ]);
     }
 
+    public function test_edit_draf_persetujuan_memperbarui_isi_draf_sebelum_disetujui(): void
+    {
+        $sesi = SesiObrolanAgen::query()->create([
+            'judul' => 'Edit Draf SOP',
+            'peran_agen' => PeranAgenEnum::MASTER->value,
+            'mode_persetujuan' => ModePersetujuanAgenEnum::MANUAL->value,
+            'konteks_draf' => [
+                'judul_draf' => 'Draf Aktif · Lama',
+                'status_label' => 'Menunggu Persetujuan',
+                'nama_lampiran' => 'sop.jpg',
+                'lokasi' => 'Lahan 1',
+                'gambar_pratinjau' => '/images/welcome/lahan_kebun_utara.jpg',
+            ],
+        ]);
+
+        $draf = DrafPersetujuanAgen::query()->create([
+            'id_sesi_obrolan_agen' => $sesi->id,
+            'kategori' => 'Revisi SOP Kebun',
+            'sumber_label' => 'Agen · Draf SOP',
+            'judul' => 'Judul Lama',
+            'ringkasan' => 'Ringkasan lama.',
+            'spesifikasi' => [
+                ['label' => 'Dosis', 'nilai' => '1,25 ml/L', 'aksen' => false],
+            ],
+            'status' => StatusDrafPersetujuanEnum::MENUNGGU->value,
+        ]);
+
+        $response = $this->patch('/agen/draf/'.$draf->id.'/edit', [
+            'kategori' => 'Revisi SOP Bab 3',
+            'judul' => 'Judul Baru Hasil Edit',
+            'ringkasan' => 'Ringkasan diperbarui pemilik lahan.',
+            'spesifikasi' => [
+                ['label' => 'Dosis', 'nilai' => '1,50 ml/L', 'aksen' => true],
+                ['label' => 'Lahan', 'nilai' => 'Lahan 1', 'aksen' => false],
+            ],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('draf_persetujuan_agen', [
+            'id' => $draf->id,
+            'kategori' => 'Revisi SOP Bab 3',
+            'judul' => 'Judul Baru Hasil Edit',
+            'ringkasan' => 'Ringkasan diperbarui pemilik lahan.',
+            'status' => StatusDrafPersetujuanEnum::MENUNGGU->value,
+        ]);
+
+        $drafSegar = $draf->fresh();
+        $this->assertCount(2, $drafSegar->spesifikasi);
+        $this->assertSame('1,50 ml/L', $drafSegar->spesifikasi[0]['nilai']);
+    }
+
     public function test_ubah_mode_persetujuan_sesi_obrolan(): void
     {
         $sesi = SesiObrolanAgen::query()->create([

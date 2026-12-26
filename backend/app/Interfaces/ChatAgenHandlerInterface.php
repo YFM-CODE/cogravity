@@ -14,5 +14,10 @@ interface ChatAgenHandlerInterface
      */
     public function kirimPesan(?string $idUser, array $payload, ?UploadedFile $lampiran = null): array;
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function editDraf(string $idDraf, array $data): DrafPersetujuanAgen;
+
     public function putuskanDraf(string $idDraf, string $status): DrafPersetujuanAgen;
 }

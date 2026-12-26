@@ -1,0 +1,53 @@
+# Keputusan Desain, Alur, & Tracking Fitur — Cogravity (Agen)
+
+Dokumen ini menjadi catatan resmi setiap keputusan, alur, dan konfirmasi pengguna agar seluruh arah produk dan fitur selalu ter-track.
+
+> **Aturan Kerja Utama:**
+> 1. Desain di **Google Stitch** (`cogravity`) hanya berfungsi sebagai **referensi awal**, bukan acuan kaku.
+> 2. Sebelum membangun atau mengubah fitur/halaman baru, selalu **konfirmasi alur, layout, dan desain** kepada pengguna terlebih dahulu.
+> 3. Setiap keputusan yang dikonfirmasi pengguna dicatat di dokumen ini beserta status implementasinya.
+
+---
+
+## Status Tracking Fitur
+
+| Modul / Halaman | Rute | Status | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Pondasi Monorepo (Opsi C)** | — | Selesai (`738e263`) | Laravel 13.49, PHP 8.5.8, Inertia v3, React 19 TS, Tailwind v4, FastAPI Python 3.15 (`google-genai`), PostgreSQL 18.7 portabel di `D:\`, Docker Compose + Caddy |
+| **Koneksi Gemini AI Live** | `POST /agent/run` | Selesai (`bf12bb0`, `5e1687a`) | Menggunakan `gemini-3.5-flash-lite` dengan `_GeminiOutputSchema` (tanpa `additionalProperties`) |
+| **Halaman Welcome** | `/` | Selesai (`7039fc9`) | Adaptasi referensi Stitch `WelcomeCogravity.html` (Obsidian + Cream + 6 foto asli) |
+| **Halaman Chat Agen (v1)** | `/agen` | Selesai (`fee4c7f`) | Full-stack PostgreSQL + FastAPI + Popover Notifikasi HITL |
+| **Penyempurnaan Chat Agen (v2)** | `/agen` | Selesai | Sidebar hover-expand (Pilihan B), tanpa label sub-agen, mata mengikuti kursor, gaya ChatGPT/Gemini, & drawer edit Draf Approval Gate (`PATCH /agen/draf/{id}/edit`) |
+| **Halaman Tim Agen (Sub-Agen)** | `/tim-agen` | Belum dimulai | Tempat chat langsung ke sub-agen spesifik (CFO, Agronomi, Gudang, WA) |
+| **Autentikasi 2 Peran** | `/masuk`, `/daftar` | Belum dimulai | `pemilik_lahan` & `pekerja_lapangan` + pemetaan nomor WhatsApp |
+
+---
+
+## Keputusan Terkonfirmasi — Penyempurnaan Halaman `/agen` (v2)
+
+Dikonfirmasi pengguna pada **2026-12-26**:
+
+### 1. Alur & Peran Agen
+- Halaman `/agen` adalah **chat utama (Master)** yang menangani seluruh koordinasi ke sub-agen secara otomatis di balik layar.
+- **Hilangkan** seluruh pilihan, chip filter, maupun label `Agen Master`, `Agen CFO`, `Agen Agronomi`, `Agen Gudang`, dan `Agen WA` dari halaman `/agen`.
+- Jika pengguna ingin mengobrol langsung dengan agen spesifik/sub-agen, itu diarahkan ke halaman **Tim Agen** (dibuat pada tahap berikutnya).
+- Kolom `peran_agen` di basis data tetap dipertahankan untuk kompatibilitas modul Tim Agen nanti, namun dari `/agen` selalu diproses sebagai `master`.
+
+### 2. Alur Approval Gate (Human-in-the-Loop)
+- Tambahkan **laci kanan (drawer)** khusus saat meninjau Draf Approval Gate.
+- Pemilik lahan dapat:
+  1. **Melihat pratinjau** lengkap draf (`kategori`, `judul`, `ringkasan`, dan tabel parameter `spesifikasi`).
+  2. **Mengedit isi draf langsung** (`judul`, `kategori`, `ringkasan`, dan nilai spesifikasi) lalu menyimpan perubahan sebelum diputuskan.
+  3. **Menyetujui** atau **Menghapus/Mengarsipkan** draf tersebut secara permanen (`DB::transaction()`).
+- Lonceng Notifikasi di header kanan atas tetap tersedia sebagai pintu masuk cepat menuju daftar draf menunggu/arsip dan membuka draf ke laci kanan.
+
+### 3. Layout & Navigasi
+- **3 kolom tetap** di desktop: `Sidebar Obsidian` + `Riwayat Obrolan` + `Ruang Chat`, **plus laci kanan (drawer)** yang muncul meluncur saat meninjau/mengedit Draf Approval Gate.
+- **Sidebar Obsidian default mengecil (*collapsed*, `76px` ikon saja)** agar ruang chat lebih lega; saat kursor masuk ke area sidebar (**hover**), seluruh panel sidebar otomatis melebar mulus (`76px` → `256px`) sebagai **overlay** (Pilihan B) tanpa menggeser panggung chat. Tersedia juga tombol pin jika ingin dikunci terbuka.
+
+### 4. Visual, Warna, & Maskot Interaktif
+- **Palet warna tetap:** Sidebar Obsidian (`#0B0F0E`), panggung Cream (`#F7F5EF`), aksen Hijau (`#16A34A` / `#10B981`).
+- **Mata maskot Agen mengikuti arah kursor mouse** secara halus (pupil bergerak di dalam bola mata dengan pembatasan radius *clamp* agar tetap natural dan tidak keluar dari mata).
+- **Gaya percakapan fokus 1 kolom ala ChatGPT / Gemini:**
+  - Pesan **pengguna**: gelembung ringkas di kanan (`bg-obsidian text-white`).
+  - Respons **agen**: teks bersih langsung di atas panggung Cream (tanpa kotak putih tebal bershadow berlebihan), dengan ringkasan parameter dan kartu draf kompak hanya ketika ada data terstruktur / usulan Approval Gate.

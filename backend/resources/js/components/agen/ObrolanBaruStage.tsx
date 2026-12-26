@@ -2,13 +2,24 @@ import { useForm } from '@inertiajs/react';
 
 import KomposerPesan, { type KomposerData } from '@/components/agen/KomposerPesan';
 import AgenGreenMascot from '@/components/layout/AgenGreenMascot';
-import { DAFTAR_PERAN_AGEN } from '@/types/agen';
 
 const PROMPT_CEPAT: ReadonlyArray<{ label: string; prompt: string }> = [
-    { label: 'Takaran semprot Lahan 1', prompt: 'Hitung takaran semprot Dithane & Durastic untuk Lahan 1.' },
-    { label: 'Sisa bedengan kemarin', prompt: 'Cek sisa 4 bedengan barat kemarin yang belum disemprot.' },
-    { label: 'Catat foto nota', prompt: 'Saya ingin kirim foto nota belanja untuk dicek di Lonceng Notifikasi.' },
-    { label: 'Harga cabai hari ini', prompt: 'Berapa referensi harga cabai rawit dan cabai merah hari ini?' },
+    {
+        label: 'Takaran semprot Lahan 1',
+        prompt: 'Hitung takaran semprot Dithane & Durastic untuk Lahan 1.',
+    },
+    {
+        label: 'Sisa bedengan kemarin',
+        prompt: 'Cek sisa 4 bedengan barat kemarin yang belum disemprot.',
+    },
+    {
+        label: 'Catat foto nota',
+        prompt: 'Saya ingin kirim foto nota belanja untuk dicek di Lonceng Notifikasi.',
+    },
+    {
+        label: 'Harga cabai hari ini',
+        prompt: 'Berapa referensi harga cabai rawit dan cabai merah hari ini?',
+    },
 ];
 
 export default function ObrolanBaruStage() {
@@ -28,35 +39,13 @@ export default function ObrolanBaruStage() {
             <div className="flex w-full max-w-2xl flex-col items-center gap-6">
                 <div className="flex flex-col items-center gap-4 text-center">
                     <AgenGreenMascot size="lg" />
-                    <h1 className="m-0 text-[28px] font-semibold tracking-tight text-balance text-ink lg:text-[30px]">
+                    <h1 className="m-0 text-[28px] font-semibold tracking-tight text-balance text-ink lg:text-[32px]">
                         Mau mulai dari mana hari ini?
                     </h1>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Pilih peran agen">
-                    {DAFTAR_PERAN_AGEN.map((peran) => {
-                        const aktif = form.data.peran_agen === peran.kode;
-                        return (
-                            <button
-                                key={peran.kode}
-                                type="button"
-                                aria-pressed={aktif}
-                                onClick={() => form.setData('peran_agen', peran.kode)}
-                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
-                                    aktif
-                                        ? 'bg-obsidian text-white'
-                                        : 'border border-cream-border bg-white text-ink hover:border-obsidian/30'
-                                }`}
-                            >
-                                <span
-                                    className={`material-symbols-outlined text-[16px] ${aktif ? 'text-emerald-bright' : 'text-ink-muted'}`}
-                                >
-                                    {peran.ikon}
-                                </span>
-                                {peran.labelLengkap}
-                            </button>
-                        );
-                    })}
+                    <p className="m-0 max-w-md text-[13.5px] leading-relaxed text-ink-muted">
+                        Sampaikan laporan lahan, nota belanja, jadwal, atau pertanyaan kebun — Agen
+                        akan mengoordinasikan kebutuhannya secara otomatis.
+                    </p>
                 </div>
 
                 <div className="w-full">
@@ -87,7 +76,8 @@ export default function ObrolanBaruStage() {
                 </div>
 
                 <p className="m-0 text-center text-[11.5px] text-ink-muted">
-                    Mode Manual mengirim setiap usulan perubahan ke Lonceng Notifikasi (Approval Gate) sebelum diterapkan.
+                    Mode Manual mengirim setiap usulan perubahan ke Approval Gate agar dapat Anda
+                    tinjau dan edit sebelum diterapkan.
                 </p>
             </div>
         </section>

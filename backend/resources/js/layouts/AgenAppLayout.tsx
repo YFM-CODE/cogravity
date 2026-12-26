@@ -7,7 +7,6 @@ import type { DrafPersetujuanItem } from '@/types/agen';
 interface AgenAppLayoutProps {
     activeMenu: string;
     breadcrumbCurrent: string;
-    breadcrumbSub?: string | null;
     statusPill?: string | null;
     searchQuery: string;
     onSearchChange: (value: string) => void;
@@ -15,13 +14,15 @@ interface AgenAppLayoutProps {
     notifikasiArsip: DrafPersetujuanItem[];
     notifOpen: boolean;
     onToggleNotif: (next?: boolean) => void;
+    onSelectDraf?: (draf: DrafPersetujuanItem) => void;
+    toastMessage?: string | null;
+    onClearToast?: () => void;
     children: ReactNode;
 }
 
 export default function AgenAppLayout({
     activeMenu,
     breadcrumbCurrent,
-    breadcrumbSub,
     statusPill,
     searchQuery,
     onSearchChange,
@@ -29,24 +30,29 @@ export default function AgenAppLayout({
     notifikasiArsip,
     notifOpen,
     onToggleNotif,
+    onSelectDraf,
+    toastMessage,
+    onClearToast,
     children,
 }: AgenAppLayoutProps) {
-    const [collapsed, setCollapsed] = useState(false);
+    // Default mengecil (collapsed 76px); melebar mulus via hover overlay (Pilihan B)
+    const [pinned, setPinned] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [toastMsg, setToastMsg] = useState<string | null>(null);
+    const [localToast, setLocalToast] = useState<string | null>(null);
     const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-    const showToast = (pesan: string) => {
-        setToastMsg(pesan);
-    };
+    const activeToast = toastMessage ?? localToast;
 
     useEffect(() => {
-        if (!toastMsg) {
+        if (!activeToast) {
             return;
         }
-        const timer = window.setTimeout(() => setToastMsg(null), 2600);
+        const timer = window.setTimeout(() => {
+            setLocalToast(null);
+            onClearToast?.();
+        }, 2600);
         return () => window.clearTimeout(timer);
-    }, [toastMsg]);
+    }, [activeToast, onClearToast]);
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -64,12 +70,12 @@ export default function AgenAppLayout({
         <div className="agen-app-shell flex h-screen overflow-hidden bg-cream text-ink">
             <AgenSidebar
                 activeKey={activeMenu}
-                collapsed={collapsed}
+                pinned={pinned}
                 drawerOpen={drawerOpen}
-                onToggleCollapse={() => setCollapsed((prev) => !prev)}
+                onTogglePin={() => setPinned((prev) => !prev)}
                 onCloseDrawer={() => setDrawerOpen(false)}
                 onUnreleasedClick={(nama) =>
-                    showToast(`Halaman ${nama} akan dibuka pada modul berikutnya.`)
+                    setLocalToast(`Halaman ${nama} akan dibuka pada modul berikutnya.`)
                 }
             />
 
@@ -90,24 +96,7 @@ export default function AgenAppLayout({
                         <span className="material-symbols-outlined hidden text-[16px] text-ink-muted/60 sm:inline">
                             chevron_right
                         </span>
-                        <span
-                            className={`truncate ${
-                                breadcrumbSub ? 'text-ink-muted' : 'font-semibold text-ink'
-                            }`}
-                        >
-                            {breadcrumbCurrent}
-                        </span>
-
-                        {breadcrumbSub && (
-                            <>
-                                <span className="material-symbols-outlined text-[16px] text-ink-muted/60">
-                                    chevron_right
-                                </span>
-                                <span className="truncate font-semibold text-ink">
-                                    {breadcrumbSub}
-                                </span>
-                            </>
-                        )}
+                        <span className="truncate font-semibold text-ink">{breadcrumbCurrent}</span>
 
                         {statusPill && (
                             <span className="ml-1 hidden items-center rounded-full border border-cream-border bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-ink-muted md:inline-flex">
@@ -155,7 +144,7 @@ export default function AgenAppLayout({
                             type="button"
                             aria-label="Profil pengguna"
                             onClick={() =>
-                                showToast('Halaman Profil akan dibuka pada modul autentikasi.')
+                                setLocalToast('Halaman Profil akan dibuka pada modul autentikasi.')
                             }
                             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-cream-border bg-white text-ink-muted transition-all hover:border-ink/30 hover:text-ink"
                         >
@@ -169,18 +158,19 @@ export default function AgenAppLayout({
                     onClose={() => onToggleNotif(false)}
                     menunggu={notifikasiMenunggu}
                     arsip={notifikasiArsip}
-                    onShowToast={showToast}
+                    onShowToast={setLocalToast}
+                    onSelectDraf={onSelectDraf}
                 />
 
                 {children}
             </div>
 
-            {toastMsg && (
+            {activeToast && (
                 <div
                     role="status"
                     className="fixed right-5 bottom-5 z-50 rounded-xl bg-obsidian px-4 py-2.5 text-[12.5px] font-medium text-white shadow-composer"
                 >
-                    {toastMsg}
+                    {activeToast}
                 </div>
             )}
         </div>

@@ -1,12 +1,10 @@
-import { DAFTAR_PERAN_AGEN, type FilterPeranAgen, type SesiObrolanItem } from '@/types/agen';
+import type { SesiObrolanItem } from '@/types/agen';
 
 interface RiwayatObrolanPanelProps {
     daftarSesi: SesiObrolanItem[];
     sesiAktifId: string | null;
-    filterPeran: FilterPeranAgen;
     searchQuery: string;
     onSearchChange: (value: string) => void;
-    onFilterPeran: (value: FilterPeranAgen) => void;
     onNewChat: () => void;
     onSelectSesi: (id: string) => void;
 }
@@ -14,37 +12,36 @@ interface RiwayatObrolanPanelProps {
 export default function RiwayatObrolanPanel({
     daftarSesi,
     sesiAktifId,
-    filterPeran,
     searchQuery,
     onSearchChange,
-    onFilterPeran,
     onNewChat,
     onSelectSesi,
 }: RiwayatObrolanPanelProps) {
     const query = searchQuery.trim().toLowerCase();
     const tersaring = daftarSesi.filter(
-        (sesi) =>
-            (filterPeran === 'semua' || sesi.peran_agen === filterPeran) &&
-            (query === '' || sesi.judul.toLowerCase().includes(query)),
+        (sesi) => query === '' || sesi.judul.toLowerCase().includes(query),
     );
 
     const kelompok = [
-        { key: 'hari_ini', label: 'Hari Ini', items: tersaring.filter((s) => s.kelompok_waktu === 'hari_ini') },
-        { key: 'sebelumnya', label: 'Riwayat Sebelumnya', items: tersaring.filter((s) => s.kelompok_waktu === 'sebelumnya') },
-    ];
-
-    const chips: Array<{ kode: FilterPeranAgen; label: string }> = [
-        { kode: 'semua', label: 'Semua' },
-        ...DAFTAR_PERAN_AGEN.map((p) => ({ kode: p.kode, label: p.labelPendek })),
+        {
+            key: 'hari_ini',
+            label: 'Hari Ini',
+            items: tersaring.filter((s) => s.kelompok_waktu === 'hari_ini'),
+        },
+        {
+            key: 'sebelumnya',
+            label: 'Riwayat Sebelumnya',
+            items: tersaring.filter((s) => s.kelompok_waktu === 'sebelumnya'),
+        },
     ];
 
     return (
         <section
             aria-label="Riwayat obrolan"
-            className="hidden min-h-0 w-[296px] shrink-0 flex-col gap-4 overflow-hidden border-r border-cream-border bg-cream px-5 py-5 lg:flex"
+            className="hidden min-h-0 w-[280px] shrink-0 flex-col gap-4 overflow-hidden border-r border-cream-border bg-cream px-4 py-5 lg:flex"
         >
-            <div className="flex shrink-0 items-baseline justify-between gap-2">
-                <h2 className="m-0 text-[20px] font-semibold tracking-tight text-ink">
+            <div className="flex shrink-0 items-baseline justify-between gap-2 px-1">
+                <h2 className="m-0 text-[18px] font-semibold tracking-tight text-ink">
                     Riwayat obrolan
                 </h2>
                 <span className="text-[11.5px] text-ink-muted tabular-nums">
@@ -74,24 +71,6 @@ export default function RiwayatObrolanPanel({
                 />
             </label>
 
-            <div className="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label="Filter riwayat per agen">
-                {chips.map((chip) => (
-                    <button
-                        key={chip.kode}
-                        type="button"
-                        aria-pressed={filterPeran === chip.kode}
-                        onClick={() => onFilterPeran(chip.kode)}
-                        className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11.5px] font-medium transition-colors ${
-                            filterPeran === chip.kode
-                                ? 'bg-obsidian text-white'
-                                : 'border border-cream-border bg-white text-ink-muted hover:text-ink'
-                        }`}
-                    >
-                        {chip.label}
-                    </button>
-                ))}
-            </div>
-
             <div className="thin-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1">
                 {tersaring.length === 0 && (
                     <p className="m-0 px-2 text-[12.5px] text-ink-muted">
@@ -102,8 +81,8 @@ export default function RiwayatObrolanPanel({
                 {kelompok.map(
                     (grup) =>
                         grup.items.length > 0 && (
-                            <div key={grup.key} className="flex flex-col gap-1.5">
-                                <p className="m-0 px-2 text-[11px] font-semibold tracking-[0.12em] text-ink-muted/70 uppercase">
+                            <div key={grup.key} className="flex flex-col gap-1">
+                                <p className="m-0 px-2 pb-0.5 text-[11px] font-semibold tracking-[0.12em] text-ink-muted/70 uppercase">
                                     {grup.label}
                                 </p>
                                 {grup.items.map((sesi) => {
@@ -113,15 +92,15 @@ export default function RiwayatObrolanPanel({
                                             key={sesi.id}
                                             type="button"
                                             onClick={() => onSelectSesi(sesi.id)}
-                                            className={`flex w-full cursor-pointer items-start gap-2.5 rounded-2xl p-3 text-left transition-all ${
+                                            className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-2.5 text-left transition-all ${
                                                 aktif
                                                     ? 'border border-cream-border bg-white shadow-editorial'
                                                     : 'border border-transparent hover:bg-cream-dim/80'
                                             }`}
                                         >
                                             <span
-                                                className={`material-symbols-outlined mt-0.5 shrink-0 text-[17px] ${
-                                                    aktif ? 'text-emerald-agen' : 'text-ink-muted/70'
+                                                className={`material-symbols-outlined mt-0.5 shrink-0 text-[16px] ${
+                                                    aktif ? 'text-emerald-agen' : 'text-ink-muted/65'
                                                 }`}
                                             >
                                                 {aktif ? 'chat_bubble' : 'chat_bubble_outline'}
@@ -134,8 +113,8 @@ export default function RiwayatObrolanPanel({
                                                 >
                                                     {sesi.judul}
                                                 </span>
-                                                <span className="mt-0.5 text-[11.5px] text-ink-muted tabular-nums">
-                                                    {sesi.waktu_ringkas} · {sesi.label_agen}
+                                                <span className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                                                    {sesi.waktu_ringkas}
                                                 </span>
                                             </div>
                                         </button>

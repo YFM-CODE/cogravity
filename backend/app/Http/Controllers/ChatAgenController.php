@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatusDrafPersetujuanEnum;
 use App\Helpers\FileHelper;
+use App\Http\Requests\EditDrafAgenRequest;
 use App\Http\Requests\IndexChatAgenRequest;
 use App\Http\Requests\KirimPesanAgenRequest;
 use App\Http\Requests\PutuskanDrafAgenRequest;
@@ -98,6 +99,26 @@ class ChatAgenController extends Controller
             $this->sesiRepository->update($id, [
                 'mode_persetujuan' => $request->validated('mode_persetujuan'),
             ]);
+
+            DB::commit();
+
+            return back();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            throw $e;
+        }
+    }
+
+    public function editDraf(EditDrafAgenRequest $request, string $id): RedirectResponse
+    {
+        DB::beginTransaction();
+
+        try {
+            $this->chatAgenHandler->editDraf(
+                idDraf: $id,
+                data: $request->validated(),
+            );
 
             DB::commit();
 

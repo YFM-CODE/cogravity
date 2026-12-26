@@ -179,6 +179,36 @@ class ChatAgenHandler implements ChatAgenHandlerInterface
         ];
     }
 
+    public function editDraf(string $idDraf, array $data): DrafPersetujuanAgen
+    {
+        $spesifikasi = collect($data['spesifikasi'] ?? [])
+            ->map(fn (array $item): array => [
+                'label' => trim((string) $item['label']),
+                'nilai' => trim((string) $item['nilai']),
+                'aksen' => (bool) ($item['aksen'] ?? false),
+            ])
+            ->values()
+            ->all();
+
+        $draf = $this->drafRepository->update($idDraf, [
+            'kategori' => trim((string) $data['kategori']),
+            'judul' => trim((string) $data['judul']),
+            'ringkasan' => trim((string) $data['ringkasan']),
+            'spesifikasi' => $spesifikasi,
+        ]);
+
+        if ($draf->id_sesi_obrolan_agen) {
+            $sesi = $this->sesiRepository->findWithPesan($draf->id_sesi_obrolan_agen);
+            if ($sesi && is_array($sesi->konteks_draf)) {
+                $konteks = $sesi->konteks_draf;
+                $konteks['judul_draf'] = 'Draf Aktif · '.$draf->judul;
+                $this->sesiRepository->update($sesi->id, ['konteks_draf' => $konteks]);
+            }
+        }
+
+        return $draf;
+    }
+
     public function putuskanDraf(string $idDraf, string $status): DrafPersetujuanAgen
     {
         if (! in_array($status, [

@@ -17,6 +17,7 @@ Route::prefix('agen')->name('agen.')->group(function (): void {
     Route::get('/', [ChatAgenController::class, 'index'])->name('index');
     Route::post('/pesan', [ChatAgenController::class, 'kirimPesan'])->name('pesan.kirim');
     Route::patch('/sesi/{id}/mode', [ChatAgenController::class, 'ubahMode'])->name('sesi.mode');
+    Route::patch('/draf/{id}/edit', [ChatAgenController::class, 'editDraf'])->name('draf.edit');
     Route::patch('/draf/{id}', [ChatAgenController::class, 'putuskanDraf'])->name('draf.putuskan');
     Route::get('/lampiran/{berkas}', [ChatAgenController::class, 'lampiran'])
         ->where('berkas', '[A-Za-z0-9._-]+')

@@ -1,10 +1,13 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+
+import AgenGreenMascot from '@/components/layout/AgenGreenMascot';
 
 interface AgenSidebarProps {
     activeKey: string;
-    collapsed: boolean;
+    pinned: boolean;
     drawerOpen: boolean;
-    onToggleCollapse: () => void;
+    onTogglePin: () => void;
     onCloseDrawer: () => void;
     onUnreleasedClick: (namaMenu: string) => void;
 }
@@ -36,17 +39,22 @@ const MENU_SISTEM: readonly MenuItem[] = [
 
 export default function AgenSidebar({
     activeKey,
-    collapsed,
+    pinned,
     drawerOpen,
-    onToggleCollapse,
+    onTogglePin,
     onCloseDrawer,
     onUnreleasedClick,
 }: AgenSidebarProps) {
+    const [isHovered, setIsHovered] = useState(false);
+
+    // Default mengecil (76px); melebar mulus sebagai overlay saat kursor hover atau di-pin
+    const isExpanded = pinned || isHovered || drawerOpen;
+
     const renderNavItem = (item: MenuItem) => {
         const isActive = item.key === activeKey;
-        const baseClass = `flex w-full items-center ${
-            collapsed ? 'justify-center px-0' : 'justify-between px-3'
-        } gap-2 rounded-xl py-2.5 text-[13.5px] transition-all duration-200 ${
+        const baseClass = `flex w-full items-center overflow-hidden rounded-xl py-2.5 text-[13.5px] transition-all duration-200 ${
+            isExpanded ? 'justify-between px-3' : 'justify-center px-0'
+        } ${
             isActive
                 ? 'border border-white/10 bg-obsidian-card font-semibold text-white'
                 : 'border border-transparent text-white/65 hover:bg-white/[0.08] hover:text-white'
@@ -62,9 +70,17 @@ export default function AgenSidebar({
                     >
                         {item.icon}
                     </span>
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    <span
+                        className={`truncate whitespace-nowrap transition-all duration-200 ${
+                            isExpanded
+                                ? 'w-auto translate-x-0 opacity-100'
+                                : 'pointer-events-none hidden w-0 -translate-x-2 opacity-0'
+                        }`}
+                    >
+                        {item.label}
+                    </span>
                 </span>
-                {!collapsed && item.badge && (
+                {isExpanded && item.badge && (
                     <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-bright/15 px-2 py-0.5 text-[11px] font-medium text-emerald-bright">
                         {item.badge}
                     </span>
@@ -77,7 +93,7 @@ export default function AgenSidebar({
                 <Link
                     key={item.key}
                     href={item.href}
-                    title={item.label}
+                    title={!isExpanded ? item.label : undefined}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={onCloseDrawer}
                     className={`${baseClass} no-underline`}
@@ -91,7 +107,7 @@ export default function AgenSidebar({
             <button
                 key={item.key}
                 type="button"
-                title={item.label}
+                title={!isExpanded ? item.label : undefined}
                 onClick={() => onUnreleasedClick(item.label)}
                 className={`${baseClass} cursor-pointer bg-transparent text-left`}
             >
@@ -110,81 +126,74 @@ export default function AgenSidebar({
                 />
             )}
 
+            {/* Spacer agar panggung chat tidak bergeser saat sidebar melebar via hover overlay */}
+            <div
+                aria-hidden="true"
+                className={`hidden shrink-0 transition-[width] duration-280 lg:block ${
+                    pinned ? 'w-[256px]' : 'w-[76px]'
+                }`}
+            />
+
             <aside
                 id="cg-sidebar"
-                className={`thin-scroll-dark fixed inset-y-0 left-0 z-45 flex h-full shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-white/10 bg-obsidian py-5 text-white transition-all duration-280 lg:static ${
-                    collapsed ? 'lg:w-[76px] lg:px-2.5' : 'w-[264px] px-4 lg:w-[256px]'
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
+                className={`thin-scroll-dark fixed inset-y-0 left-0 z-45 flex h-full shrink-0 flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-white/10 bg-obsidian py-5 text-white transition-[width,padding,transform,box-shadow] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isExpanded
+                        ? `w-[256px] px-4 ${!pinned ? 'shadow-[12px_0_40px_rgba(11,15,14,0.32)]' : ''}`
+                        : 'w-[76px] px-2.5'
                 } ${drawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}
             >
                 <div className="flex flex-col gap-7">
                     <div
                         className={`flex px-1 ${
-                            collapsed
-                                ? 'flex-col items-center gap-2.5'
-                                : 'items-center justify-between gap-2'
+                            isExpanded
+                                ? 'items-center justify-between gap-2'
+                                : 'flex-col items-center gap-2.5'
                         }`}
                     >
                         <Link
                             href="/"
                             title="Agen — Beranda"
-                            className="inline-flex items-center gap-2.5 text-white no-underline focus:outline-none"
+                            className="inline-flex min-w-0 items-center gap-2.5 text-white no-underline focus:outline-none"
                         >
-                            <span className="rainbow-ring inline-flex shrink-0 items-center justify-center rounded-full border border-white/15 bg-obsidian p-1">
-                                <svg
-                                    width="26"
-                                    height="18"
-                                    viewBox="0 0 28 20"
-                                    fill="none"
-                                    aria-hidden="true"
-                                >
-                                    <rect
-                                        x="0.5"
-                                        y="1"
-                                        width="27"
-                                        height="18"
-                                        rx="9"
-                                        fill="#16A34A"
-                                    />
-                                    <ellipse cx="10" cy="10" rx="3.4" ry="4.2" fill="#ffffff" />
-                                    <ellipse cx="18.2" cy="10" rx="3.4" ry="4.2" fill="#ffffff" />
-                                    <circle cx="10.8" cy="10.2" r="1.7" fill="#0B0F0E" />
-                                    <circle cx="19" cy="10.2" r="1.7" fill="#0B0F0E" />
-                                </svg>
-                            </span>
-                            {!collapsed && (
-                                <span className="text-[15px] font-semibold tracking-tight">
+                            <AgenGreenMascot size="sm" />
+                            {isExpanded && (
+                                <span className="truncate text-[15px] font-semibold tracking-tight whitespace-nowrap">
                                     Agen
                                 </span>
                             )}
                         </Link>
 
-                        <button
-                            id="cg-sidebar-toggle"
-                            type="button"
-                            onClick={() => {
-                                if (window.innerWidth < 1024) {
-                                    onCloseDrawer();
-                                } else {
-                                    onToggleCollapse();
-                                }
-                            }}
-                            aria-label="Tutup atau buka sidebar"
-                            title="Tutup / Buka Sidebar"
-                            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/75 transition-colors hover:bg-white/12 hover:text-white"
-                        >
-                            <span
-                                className={`material-symbols-outlined text-[18px] transition-transform duration-280 ${
-                                    collapsed ? 'rotate-180' : ''
+                        {isExpanded && (
+                            <button
+                                id="cg-sidebar-toggle"
+                                type="button"
+                                onClick={() => {
+                                    if (window.innerWidth < 1024) {
+                                        onCloseDrawer();
+                                    } else {
+                                        onTogglePin();
+                                    }
+                                }}
+                                aria-label={pinned ? 'Lepas kunci sidebar' : 'Kunci sidebar terbuka'}
+                                title={pinned ? 'Kecilkan kembali (Hover mode)' : 'Kunci tetap terbuka'}
+                                className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                                    pinned
+                                        ? 'border-emerald-bright/40 bg-emerald-bright/15 text-emerald-bright'
+                                        : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/12 hover:text-white'
                                 }`}
                             >
-                                chevron_left
-                            </span>
-                        </button>
+                                <span className="material-symbols-outlined text-[16px]">
+                                    {pinned ? 'keep_off' : 'keep'}
+                                </span>
+                            </button>
+                        )}
                     </div>
 
                     <nav aria-label="Navigasi utama" className="flex flex-col gap-1">
-                        {!collapsed && (
-                            <p className="m-0 px-3 pb-1.5 text-[11px] font-medium tracking-[0.14em] text-white/40 uppercase">
+                        {isExpanded && (
+                            <p className="m-0 px-3 pb-1.5 text-[11px] font-medium tracking-[0.14em] whitespace-nowrap text-white/40 uppercase">
                                 Menu Utama
                             </p>
                         )}
@@ -192,8 +201,8 @@ export default function AgenSidebar({
                     </nav>
 
                     <div className="flex flex-col gap-1">
-                        {!collapsed && (
-                            <p className="m-0 px-3 pb-1.5 text-[11px] font-medium tracking-[0.14em] text-white/40 uppercase">
+                        {isExpanded && (
+                            <p className="m-0 px-3 pb-1.5 text-[11px] font-medium tracking-[0.14em] whitespace-nowrap text-white/40 uppercase">
                                 Sistem &amp; Panduan
                             </p>
                         )}
@@ -207,7 +216,7 @@ export default function AgenSidebar({
                         onClick={() => onUnreleasedClick('Profil Kebun Nusantara')}
                         title="Profil Kebun Nusantara"
                         className={`flex w-full cursor-pointer items-center rounded-2xl border border-white/10 bg-obsidian-soft p-2.5 text-left transition-colors duration-200 hover:bg-obsidian-card ${
-                            collapsed ? 'justify-center px-0' : 'justify-between gap-2.5'
+                            isExpanded ? 'justify-between gap-2.5' : 'justify-center px-0'
                         }`}
                     >
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -216,7 +225,7 @@ export default function AgenSidebar({
                                     agriculture
                                 </span>
                             </span>
-                            {!collapsed && (
+                            {isExpanded && (
                                 <div className="flex min-w-0 flex-col">
                                     <span className="truncate text-[13.5px] font-semibold text-white">
                                         Kebun Nusantara
@@ -227,7 +236,7 @@ export default function AgenSidebar({
                                 </div>
                             )}
                         </div>
-                        {!collapsed && (
+                        {isExpanded && (
                             <span className="material-symbols-outlined shrink-0 text-[18px] text-white/45">
                                 expand_more
                             </span>
