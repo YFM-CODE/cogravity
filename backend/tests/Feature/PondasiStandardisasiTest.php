@@ -132,6 +132,24 @@ class PondasiStandardisasiTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('Welcome'));
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Welcome')
+                ->where('namaAplikasi', 'Agen')
+            );
+
+        $asetGambar = [
+            'lahan_kebun_utara.jpg',
+            'lahan_kebun_selatan.jpg',
+            'roadmap_2026_wa_agen.jpg',
+            'roadmap_2027_sop_komoditas.jpg',
+            'roadmap_2028_panen_kas.jpg',
+            'roadmap_2030_nasional.jpg',
+        ];
+
+        foreach ($asetGambar as $berkas) {
+            $path = public_path('images/welcome/'.$berkas);
+            $this->assertFileExists($path);
+            $this->assertGreaterThan(100_000, filesize($path));
+        }
     }
 }
