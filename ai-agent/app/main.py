@@ -2,15 +2,19 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI
 
+from app.agent_runner import proses_instruksi_agen
 from app.config import Settings, get_settings
 from app.genai_client import cek_sdk_tersedia
-from app.schemas import AgentRunRequest, AgentRunResponse, SubTugasItem
+from app.schemas import AgentRunRequest, AgentRunResponse
 from app.security import verifikasi_token_internal
 
 app = FastAPI(
     title="Cogravity AI Agent",
-    version="0.1.0",
-    description="Layanan internal FastAPI untuk task decomposition, tool calling, dan ekstraksi multimodal.",
+    version="0.2.0",
+    description=(
+        "Layanan internal FastAPI untuk task decomposition, tool calling, "
+        "percakapan multi-peran agen, dan ekstraksi multimodal."
+    ),
 )
 
 
@@ -34,26 +38,4 @@ def run_agent(
     payload: AgentRunRequest,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AgentRunResponse:
-    return AgentRunResponse(
-        status="stub_siap",
-        model=settings.gemini_model,
-        ringkasan_rencana=f"Draf rencana awal untuk instruksi dari {payload.sumber}.",
-        sub_tugas=[
-            SubTugasItem(
-                urutan=1,
-                nama_alat="siapkan_draf_aksi_pending",
-                argumen={
-                    "instruksi": payload.instruksi,
-                    "sumber": payload.sumber,
-                    "jumlah_media": len(payload.media),
-                },
-                butuh_persetujuan=True,
-            )
-        ],
-        data_terekstrak={
-            "sumber": payload.sumber,
-            "instruksi": payload.instruksi,
-            "jumlah_media": len(payload.media),
-            "konteks": payload.konteks,
-        },
-    )
+    return proses_instruksi_agen(payload, settings)

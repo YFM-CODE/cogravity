@@ -1,14 +1,24 @@
 <?php
 
+use App\Http\Controllers\ChatAgenController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    // shortcut: arahkan tautanMasuk/tautanDaftar/tautanLupaSandi ke route autentikasi saat modul auth 2 peran dibuat
     return Inertia::render('Welcome', [
         'namaAplikasi' => 'Agen',
-        'tautanMasuk' => '#mulai',
-        'tautanDaftar' => '#mulai',
-        'tautanLupaSandi' => '#mulai',
+        'tautanMasuk' => '/agen',
+        'tautanDaftar' => '/agen?mode=baru',
+        'tautanLupaSandi' => '/agen',
     ]);
+});
+
+Route::prefix('agen')->name('agen.')->group(function (): void {
+    Route::get('/', [ChatAgenController::class, 'index'])->name('index');
+    Route::post('/pesan', [ChatAgenController::class, 'kirimPesan'])->name('pesan.kirim');
+    Route::patch('/sesi/{id}/mode', [ChatAgenController::class, 'ubahMode'])->name('sesi.mode');
+    Route::patch('/draf/{id}', [ChatAgenController::class, 'putuskanDraf'])->name('draf.putuskan');
+    Route::get('/lampiran/{berkas}', [ChatAgenController::class, 'lampiran'])
+        ->where('berkas', '[A-Za-z0-9._-]+')
+        ->name('lampiran');
 });

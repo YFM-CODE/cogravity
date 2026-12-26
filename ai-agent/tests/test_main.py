@@ -58,10 +58,62 @@ def test_agent_run_returns_structured_stub_plan() -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "stub_siap"
+    assert body["status"] in ("stub_siap", "berhasil")
     assert body["model"] == get_settings().gemini_model
     assert isinstance(body["ringkasan_rencana"], str) and len(body["ringkasan_rencana"]) > 0
     assert len(body["sub_tugas"]) >= 1
     assert body["sub_tugas"][0]["butuh_persetujuan"] is True
     assert body["data_terekstrak"]["sumber"] == "whatsapp"
     assert body["data_terekstrak"]["jumlah_media"] == 1
+
+
+def test_agent_run_supports_peran_agen_and_generates_hitl_draft_for_actionable_instruction() -> None:
+    token = get_settings().internal_api_token
+    payload = {
+        "instruksi": (
+            "Ganti cairan vaksinasi Bab 3 jadi Bakterisida Hayati B dosis 1,25 ml/L "
+            "kocor untuk Lahan 1"
+        ),
+        "sumber": "web",
+        "peran_agen": "master",
+        "mode_persetujuan": "manual",
+    }
+
+    response = client.post(
+        "/agent/run",
+        json=payload,
+        headers={"X-Internal-Token": token},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert isinstance(body["balasan_teks"], str) and len(body["balasan_teks"]) > 15
+    assert len(body["ringkasan_kolom"]) >= 2
+    assert body["usulan_draf"] is not None
+    assert body["usulan_draf"]["kategori"] == "Revisi SOP Kebun"
+    assert len(body["usulan_draf"]["judul"]) > 0
+    assert len(body["saran_balasan"]) >= 1
+
+
+def test_agent_run_cfo_role_returns_financial_context_and_ignores_unsafe_media_path() -> None:
+    token = get_settings().internal_api_token
+    payload = {
+        "instruksi": "Tambahkan bonus lembur Pak A Rp 50.000 dari upah pokok Rp 100.000",
+        "sumber": "web",
+        "peran_agen": "cfo",
+        "mode_persetujuan": "manual",
+        "media": [{"tipe": "gambar", "path_berkas": "../../.env", "mime_type": "image/jpeg"}],
+    }
+
+    response = client.post(
+        "/agent/run",
+        json=payload,
+        headers={"X-Internal-Token": token},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert isinstance(body["balasan_teks"], str) and len(body["balasan_teks"]) > 15
+    assert body["label_sumber"] is not None
+    assert body["usulan_draf"] is not None
+    assert body["data_terekstrak"]["media_aman_terbaca"] == 0
