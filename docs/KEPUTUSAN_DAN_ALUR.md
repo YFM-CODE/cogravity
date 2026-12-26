@@ -2,10 +2,11 @@
 
 Dokumen ini menjadi catatan resmi setiap keputusan, alur, dan konfirmasi pengguna agar seluruh arah produk dan fitur selalu ter-track.
 
-> **Aturan Kerja Utama:**
+> **Aturan Kerja Utama & Protokol Konfirmasi:**
 > 1. Desain di **Google Stitch** (`cogravity`) hanya berfungsi sebagai **referensi awal**, bukan acuan kaku.
-> 2. Sebelum membangun atau mengubah fitur/halaman baru, selalu **konfirmasi alur, layout, dan desain** kepada pengguna terlebih dahulu.
-> 3. Setiap keputusan yang dikonfirmasi pengguna dicatat di dokumen ini beserta status implementasinya.
+> 2. **Wajib kirim response konfirmasi terlebih dahulu sebelum penerapan kode** (mencakup ringkasan alur, layout/bentuk UI, komponen yang disentuh, serta pertanyaan singkat bila masih ada pilihan terbuka) — **jangan langsung menerapkan sebelum disetujui pengguna**.
+> 3. Setiap kemauan, preferensi, keputusan desain, dan alur yang dikonfirmasi pengguna **wajib dicatat di dokumen ini** agar konteks selalu terjaga dan setiap fitur ter-track.
+> 4. Selalu patuhi standar arsitektur `.agents/skills/standardisasi-laravel/SKILL.md` dan verifikasi nyata sebelum menyatakan selesai.
 
 ---
 
