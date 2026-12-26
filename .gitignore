@@ -1,6 +1,13 @@
 .tooling/
 .superpowers/
 .env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+infra/caddy/certs/*.pem
+infra/caddy/certs/*.key
 storage-media/*
 !storage-media/.gitkeep
 .DS_Store
