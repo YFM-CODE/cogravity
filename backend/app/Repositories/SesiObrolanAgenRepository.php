@@ -31,6 +31,8 @@ class SesiObrolanAgenRepository implements SesiObrolanAgenInterface
             dateColumn: 'waktu_pesan_terakhir',
         );
 
+        $query->orderByDesc('disematkan');
+
         return QueryFilterHelper::applySorting(
             query: $query,
             filters: $filters,

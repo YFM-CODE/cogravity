@@ -28,6 +28,7 @@ class SesiObrolanAgen extends Model
         'judul',
         'peran_agen',
         'mode_persetujuan',
+        'disematkan',
         'konteks_draf',
         'waktu_pesan_terakhir',
     ];
@@ -38,6 +39,7 @@ class SesiObrolanAgen extends Model
     protected function casts(): array
     {
         return [
+            'disematkan' => 'boolean',
             'konteks_draf' => 'array',
             'waktu_pesan_terakhir' => 'datetime',
         ];

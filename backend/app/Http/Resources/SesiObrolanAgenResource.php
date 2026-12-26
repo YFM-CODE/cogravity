@@ -27,6 +27,7 @@ class SesiObrolanAgenResource extends JsonResource
             'subjudul_agen' => $enumPeran->subjudul(),
             'ikon_agen' => $enumPeran->ikon(),
             'mode_persetujuan' => $this->mode_persetujuan,
+            'disematkan' => (bool) $this->disematkan,
             'konteks_draf' => $this->konteks_draf,
             'kelompok_waktu' => $isHariIni ? 'hari_ini' : 'sebelumnya',
             'waktu_ringkas' => $isHariIni

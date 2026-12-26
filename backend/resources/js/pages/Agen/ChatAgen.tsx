@@ -39,13 +39,7 @@ export default function ChatAgen({
         <AgenAppLayout
             activeMenu="agen"
             breadcrumbCurrent="Chat Agen"
-            statusPill={
-                mode === 'baru'
-                    ? 'Obrolan Baru'
-                    : sesiAktif?.konteks_draf
-                      ? 'Revisi Draf Aktif'
-                      : null
-            }
+            subtitleText={mode === 'baru' ? 'Obrolan Baru' : null}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             notifikasiMenunggu={notifikasiMenunggu}
@@ -66,6 +60,7 @@ export default function ChatAgen({
                     onSearchChange={setSearchQuery}
                     onNewChat={() => router.get('/agen', { mode: 'baru' })}
                     onSelectSesi={(id) => router.get('/agen', { sesi: id })}
+                    onShowToast={setToastMessage}
                 />
 
                 {mode === 'aktif' && sesiAktif ? (

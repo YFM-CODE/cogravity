@@ -2,12 +2,13 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import AgenSidebar from '@/components/layout/AgenSidebar';
 import NotifikasiPopover from '@/components/layout/NotifikasiPopover';
+import ProfilPopover from '@/components/layout/ProfilPopover';
 import type { DrafPersetujuanItem } from '@/types/agen';
 
 interface AgenAppLayoutProps {
     activeMenu: string;
     breadcrumbCurrent: string;
-    statusPill?: string | null;
+    subtitleText?: string | null;
     searchQuery: string;
     onSearchChange: (value: string) => void;
     notifikasiMenunggu: DrafPersetujuanItem[];
@@ -23,7 +24,7 @@ interface AgenAppLayoutProps {
 export default function AgenAppLayout({
     activeMenu,
     breadcrumbCurrent,
-    statusPill,
+    subtitleText,
     searchQuery,
     onSearchChange,
     notifikasiMenunggu,
@@ -35,13 +36,58 @@ export default function AgenAppLayout({
     onClearToast,
     children,
 }: AgenAppLayoutProps) {
-    // Default mengecil (collapsed 76px); melebar mulus via hover overlay (Pilihan B)
     const [pinned, setPinned] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [profilOpen, setProfilOpen] = useState(false);
     const [localToast, setLocalToast] = useState<string | null>(null);
+
     const searchInputRef = useRef<HTMLInputElement | null>(null);
+    const notifTimerRef = useRef<number | null>(null);
+    const profilTimerRef = useRef<number | null>(null);
 
     const activeToast = toastMessage ?? localToast;
+
+    const clearTimer = (ref: React.MutableRefObject<number | null>) => {
+        if (ref.current !== null) {
+            window.clearTimeout(ref.current);
+            ref.current = null;
+        }
+    };
+
+    const openNotifHover = () => {
+        clearTimer(notifTimerRef);
+        clearTimer(profilTimerRef);
+        setProfilOpen(false);
+        onToggleNotif(true);
+    };
+
+    const scheduleCloseNotif = () => {
+        clearTimer(notifTimerRef);
+        notifTimerRef.current = window.setTimeout(() => {
+            onToggleNotif(false);
+        }, 160);
+    };
+
+    const openProfilHover = () => {
+        clearTimer(profilTimerRef);
+        clearTimer(notifTimerRef);
+        onToggleNotif(false);
+        setProfilOpen(true);
+    };
+
+    const scheduleCloseProfil = () => {
+        clearTimer(profilTimerRef);
+        profilTimerRef.current = window.setTimeout(() => {
+            setProfilOpen(false);
+        }, 160);
+    };
+
+    useEffect(() => {
+        return () => {
+            clearTimer(notifTimerRef);
+            clearTimer(profilTimerRef);
+        };
+    }, []);
 
     useEffect(() => {
         if (!activeToast) {
@@ -98,9 +144,9 @@ export default function AgenAppLayout({
                         </span>
                         <span className="truncate font-semibold text-ink">{breadcrumbCurrent}</span>
 
-                        {statusPill && (
-                            <span className="ml-1 hidden items-center rounded-full border border-cream-border bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-ink-muted md:inline-flex">
-                                {statusPill}
+                        {subtitleText && (
+                            <span className="hidden truncate text-[13px] font-normal text-ink-muted md:inline">
+                                · {subtitleText}
                             </span>
                         )}
                     </div>
@@ -123,43 +169,76 @@ export default function AgenAppLayout({
                             </kbd>
                         </label>
 
-                        <button
-                            type="button"
-                            aria-label="Notifikasi"
-                            aria-expanded={notifOpen}
-                            onClick={() => onToggleNotif(!notifOpen)}
-                            className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-cream-border bg-white text-ink-muted transition-all hover:border-ink/30 hover:text-ink"
+                        <div
+                            className="relative"
+                            onMouseEnter={openNotifHover}
+                            onMouseLeave={scheduleCloseNotif}
                         >
-                            <span className="material-symbols-outlined text-[19px]">
-                                notifications
-                            </span>
-                            {notifikasiMenunggu.length > 0 && (
-                                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-obsidian px-1 text-[10.5px] font-semibold text-white tabular-nums">
-                                    {notifikasiMenunggu.length}
+                            <button
+                                type="button"
+                                aria-label="Notifikasi"
+                                aria-expanded={notifOpen}
+                                onClick={() => onToggleNotif(!notifOpen)}
+                                className={`relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border bg-white transition-all ${
+                                    notifOpen
+                                        ? 'border-ink/35 text-ink'
+                                        : 'border-cream-border text-ink-muted hover:border-ink/30 hover:text-ink'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined text-[19px]">
+                                    notifications
                                 </span>
-                            )}
-                        </button>
+                                {notifikasiMenunggu.length > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-obsidian px-1 text-[10.5px] font-semibold text-white tabular-nums">
+                                        {notifikasiMenunggu.length}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
 
-                        <button
-                            type="button"
-                            aria-label="Profil pengguna"
-                            onClick={() =>
-                                setLocalToast('Halaman Profil akan dibuka pada modul autentikasi.')
-                            }
-                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-cream-border bg-white text-ink-muted transition-all hover:border-ink/30 hover:text-ink"
+                        <div
+                            className="relative"
+                            onMouseEnter={openProfilHover}
+                            onMouseLeave={scheduleCloseProfil}
                         >
-                            <span className="material-symbols-outlined text-[19px]">person</span>
-                        </button>
+                            <button
+                                type="button"
+                                aria-label="Profil pengguna"
+                                aria-expanded={profilOpen}
+                                onClick={() => setProfilOpen((prev) => !prev)}
+                                className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border bg-white transition-all ${
+                                    profilOpen
+                                        ? 'border-ink/35 text-ink'
+                                        : 'border-cream-border text-ink-muted hover:border-ink/30 hover:text-ink'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined text-[19px]">
+                                    person
+                                </span>
+                            </button>
+                        </div>
                     </div>
                 </header>
 
                 <NotifikasiPopover
                     isOpen={notifOpen}
                     onClose={() => onToggleNotif(false)}
+                    onMouseEnter={openNotifHover}
+                    onMouseLeave={scheduleCloseNotif}
                     menunggu={notifikasiMenunggu}
                     arsip={notifikasiArsip}
                     onShowToast={setLocalToast}
                     onSelectDraf={onSelectDraf}
+                />
+
+                <ProfilPopover
+                    isOpen={profilOpen}
+                    onMouseEnter={openProfilHover}
+                    onMouseLeave={scheduleCloseProfil}
+                    onUnreleasedClick={(nama) => {
+                        setProfilOpen(false);
+                        setLocalToast(`Halaman ${nama} akan dibuka pada modul berikutnya.`);
+                    }}
                 />
 
                 {children}

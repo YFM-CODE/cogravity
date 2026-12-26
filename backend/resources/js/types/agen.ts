@@ -53,6 +53,7 @@ export interface SesiObrolanItem {
     subjudul_agen: string;
     ikon_agen: string;
     mode_persetujuan: ModePersetujuan;
+    disematkan?: boolean;
     konteks_draf?: KonteksDrafSesi | null;
     kelompok_waktu: 'hari_ini' | 'sebelumnya';
     waktu_ringkas: string;

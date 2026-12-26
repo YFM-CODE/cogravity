@@ -207,6 +207,42 @@ class ChatAgenTest extends TestCase
         $this->assertSame('1,50 ml/L', $drafSegar->spesifikasi[0]['nilai']);
     }
 
+    public function test_ubah_judul_pin_dan_hapus_sesi_obrolan(): void
+    {
+        $sesi = SesiObrolanAgen::query()->create([
+            'judul' => 'Judul Awal Sesi',
+            'peran_agen' => PeranAgenEnum::MASTER->value,
+            'mode_persetujuan' => ModePersetujuanAgenEnum::MANUAL->value,
+        ]);
+
+        // Edit judul
+        $this->patch('/agen/sesi/'.$sesi->id.'/judul', [
+            'judul' => 'Catatan Dosis Cabe Rawit',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('sesi_obrolan_agen', [
+            'id' => $sesi->id,
+            'judul' => 'Catatan Dosis Cabe Rawit',
+        ]);
+
+        // Pin sesi
+        $this->patch('/agen/sesi/'.$sesi->id.'/pin', [
+            'disematkan' => true,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('sesi_obrolan_agen', [
+            'id' => $sesi->id,
+            'disematkan' => true,
+        ]);
+
+        // Hapus sesi (soft delete)
+        $this->delete('/agen/sesi/'.$sesi->id)->assertRedirect('/agen');
+
+        $this->assertSoftDeleted('sesi_obrolan_agen', [
+            'id' => $sesi->id,
+        ]);
+    }
+
     public function test_ubah_mode_persetujuan_sesi_obrolan(): void
     {
         $sesi = SesiObrolanAgen::query()->create([

@@ -51,3 +51,9 @@ Dikonfirmasi pengguna pada **2026-12-26**:
 - **Gaya percakapan fokus 1 kolom ala ChatGPT / Gemini:**
   - Pesan **pengguna**: gelembung ringkas di kanan (`bg-obsidian text-white`).
   - Respons **agen**: teks bersih langsung di atas panggung Cream (tanpa kotak putih tebal bershadow berlebihan), dengan ringkasan parameter dan kartu draf kompak hanya ketika ada data terstruktur / usulan Approval Gate.
+
+### 5. Penyempurnaan Interaksi Header & Riwayat Obrolan (v2.1 — 2026-12-26)
+- **Ikon Lonceng Notifikasi (hover):** Saat kursor di-hover ke ikon lonceng, card Notifikasi Approval Gate langsung muncul (dengan jeda kecil saat kursor berpindah masuk ke card agar tidak langsung tertutup).
+- **Ikon Profil (hover):** Saat kursor di-hover ke ikon profil di header, muncul card ringkasan akun (`Kebun Nusantara · Pemilik Lahan`) beserta pintasan cepat.
+- **Header tanpa pill/oval di samping `Chat Agen`:** Ganti label oval `Obrolan Baru` / `Revisi Draf Aktif` menjadi teks biasa yang bersih (`Obrolan Baru`).
+- **Menu Titik Tiga (`...`) pada Riwayat Obrolan:** Setiap item obrolan memiliki menu aksi **Edit judul**, **Pin / Lepas Pin** (`disematkan`), dan **Hapus** (soft delete).

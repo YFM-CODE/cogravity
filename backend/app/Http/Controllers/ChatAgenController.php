@@ -7,7 +7,9 @@ use App\Helpers\FileHelper;
 use App\Http\Requests\EditDrafAgenRequest;
 use App\Http\Requests\IndexChatAgenRequest;
 use App\Http\Requests\KirimPesanAgenRequest;
+use App\Http\Requests\PinSesiAgenRequest;
 use App\Http\Requests\PutuskanDrafAgenRequest;
+use App\Http\Requests\UbahJudulSesiAgenRequest;
 use App\Http\Requests\UbahModeSesiAgenRequest;
 use App\Http\Resources\DrafPersetujuanAgenResource;
 use App\Http\Resources\SesiObrolanAgenResource;
@@ -84,6 +86,61 @@ class ChatAgenController extends Controller
             DB::commit();
 
             return redirect()->to('/agen?sesi='.$hasil['sesi']->id);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            throw $e;
+        }
+    }
+
+    public function ubahJudul(UbahJudulSesiAgenRequest $request, string $id): RedirectResponse
+    {
+        DB::beginTransaction();
+
+        try {
+            $this->sesiRepository->update($id, [
+                'judul' => trim((string) $request->validated('judul')),
+            ]);
+
+            DB::commit();
+
+            return back();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            throw $e;
+        }
+    }
+
+    public function pinSesi(PinSesiAgenRequest $request, string $id): RedirectResponse
+    {
+        DB::beginTransaction();
+
+        try {
+            $this->sesiRepository->update($id, [
+                'disematkan' => (bool) $request->validated('disematkan'),
+            ]);
+
+            DB::commit();
+
+            return back();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            throw $e;
+        }
+    }
+
+    public function hapusSesi(string $id): RedirectResponse
+    {
+        DB::beginTransaction();
+
+        try {
+            $this->sesiRepository->delete($id);
+
+            DB::commit();
+
+            return redirect()->to('/agen');
         } catch (\Throwable $e) {
             DB::rollBack();
 
