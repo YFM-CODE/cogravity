@@ -1,0 +1,7 @@
+.tooling/
+.superpowers/
+.env
+storage-media/*
+!storage-media/.gitkeep
+.DS_Store
+Thumbs.db
