@@ -58,3 +58,4 @@ Dikonfirmasi pengguna pada **2026-12-26**:
 - **Ikon Profil (hover):** Saat kursor di-hover ke ikon profil di header, muncul card ringkasan akun (`Kebun Nusantara · Pemilik Lahan`) beserta pintasan cepat.
 - **Header tanpa pill/oval di samping `Chat Agen`:** Ganti label oval `Obrolan Baru` / `Revisi Draf Aktif` menjadi teks biasa yang bersih (`Obrolan Baru`).
 - **Menu Titik Tiga (`...`) pada Riwayat Obrolan:** Setiap item obrolan memiliki menu aksi **Edit judul**, **Pin / Lepas Pin** (`disematkan`), dan **Hapus** (soft delete).
+- **Pola URL (Opsi C — 2026-12-26):** `GET /agen` selalu membuka **Obrolan Baru** (tanpa `?mode=baru`), sedangkan membuka riwayat obrolan menggunakan `GET /agen?sesi={id}`.

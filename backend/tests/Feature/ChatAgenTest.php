@@ -20,7 +20,7 @@ class ChatAgenTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_halaman_chat_agen_merender_komponen_inertia_beserta_riwayat_dan_notifikasi(): void
+    public function test_halaman_chat_agen_default_membuka_obrolan_baru(): void
     {
         $this->seed(ChatAgenSeeder::class);
 
@@ -29,24 +29,25 @@ class ChatAgenTest extends TestCase
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Agen/ChatAgen')
-                ->where('mode', 'aktif')
+                ->where('mode', 'baru')
                 ->has('daftarSesi', 5)
                 ->has('notifikasiMenunggu', 2)
-                ->whereNot('sesiAktif', null)
+                ->where('sesiAktif', null)
             );
     }
 
-    public function test_halaman_chat_agen_mode_baru_merender_tanpa_sesi_aktif(): void
+    public function test_halaman_chat_agen_dengan_query_sesi_membuka_riwayat_obrolan(): void
     {
         $this->seed(ChatAgenSeeder::class);
+        $sesi = SesiObrolanAgen::query()->firstOrFail();
 
-        $response = $this->get('/agen?mode=baru');
+        $response = $this->get('/agen?sesi='.$sesi->id);
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Agen/ChatAgen')
-                ->where('mode', 'baru')
-                ->where('sesiAktif', null)
+                ->where('mode', 'aktif')
+                ->where('sesiAktif.id', $sesi->id)
             );
     }
 

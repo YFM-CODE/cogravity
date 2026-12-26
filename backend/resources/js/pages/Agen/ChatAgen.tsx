@@ -58,7 +58,7 @@ export default function ChatAgen({
                     sesiAktifId={mode === 'aktif' ? (sesiAktif?.id ?? null) : null}
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
-                    onNewChat={() => router.get('/agen', { mode: 'baru' })}
+                    onNewChat={() => router.get('/agen')}
                     onSelectSesi={(id) => router.get('/agen', { sesi: id })}
                     onShowToast={setToastMessage}
                 />

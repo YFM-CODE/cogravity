@@ -42,14 +42,8 @@ class ChatAgenController extends Controller
         $daftarSesi = $this->sesiRepository->getDaftarRingkas($filters, $perPage);
 
         $sesiAktif = null;
-        if ($modeDiminta !== 'baru') {
-            if (! empty($filters['sesi'])) {
-                $sesiAktif = $this->sesiRepository->findWithPesan((string) $filters['sesi']);
-            }
-
-            if (! $sesiAktif) {
-                $sesiAktif = $this->sesiRepository->findTerbaru($peranFilter);
-            }
+        if (! empty($filters['sesi']) && $modeDiminta !== 'baru') {
+            $sesiAktif = $this->sesiRepository->findWithPesan((string) $filters['sesi']);
         }
 
         $modeEfektif = $sesiAktif ? 'aktif' : 'baru';

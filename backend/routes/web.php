@@ -8,7 +8,7 @@ Route::get('/', function () {
     return Inertia::render('Welcome', [
         'namaAplikasi' => 'Agen',
         'tautanMasuk' => '/agen',
-        'tautanDaftar' => '/agen?mode=baru',
+        'tautanDaftar' => '/agen',
         'tautanLupaSandi' => '/agen',
     ]);
 });
