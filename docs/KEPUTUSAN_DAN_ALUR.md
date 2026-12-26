@@ -5,9 +5,10 @@ Dokumen ini menjadi catatan resmi setiap keputusan, alur, dan konfirmasi penggun
 > **Aturan Kerja Utama & Protokol Konfirmasi:**
 > 1. Desain di **Google Stitch** (`cogravity`) hanya berfungsi sebagai **referensi awal**, bukan acuan kaku.
 > 2. **Wajib kirim response konfirmasi terlebih dahulu sebelum penerapan kode** (mencakup ringkasan alur, layout/bentuk UI, komponen yang disentuh, serta pertanyaan singkat bila masih ada pilihan terbuka) — **jangan langsung menerapkan sebelum disetujui pengguna**.
-> 3. Setiap kemauan, preferensi, keputusan desain, dan alur yang dikonfirmasi pengguna **wajib dicatat di dokumen ini** agar konteks selalu terjaga dan setiap fitur ter-track.
+> 3. Setiap kemauan, preferensi, keputusan desain, koreksi, dan fakta domain baru dari pengguna **wajib langsung dicatat otomatis di dokumen ini** tanpa harus diminta pengguna mengatakan *"catat"*.
 > 4. **Wajib tampilkan rencana pesan commit terlebih dahulu untuk dikonfirmasi/diedit pengguna sebelum menjalankan `git commit`**, dengan pemisahan commit per topik/modul yang rapi.
-> 5. Selalu patuhi standar arsitektur `.agents/skills/standardisasi-laravel/SKILL.md` dan verifikasi nyata sebelum menyatakan selesai.
+> 5. **Wajib responsif & ramah sentuhan (*touch-friendly*, mobile-first):** Setiap halaman baru dan komponen UI tidak boleh mengandalkan *hover* semata. Semua aksi yang memakai *hover* di desktop (lonceng notifikasi, kartu profil, sidebar, menu titik tiga `...`, dsb.) harus selalu bisa diakses dengan **tap/klik** dan nyaman disentuh jari di layar ponsel/tablet.
+> 6. Selalu patuhi standar arsitektur `.agents/skills/standardisasi-laravel/SKILL.md` dan verifikasi nyata sebelum menyatakan selesai.
 
 ---
 
@@ -60,6 +61,7 @@ Dikonfirmasi pengguna pada **2026-12-26**:
 - **Header tanpa pill/oval di samping `Chat Agen`:** Ganti label oval `Obrolan Baru` / `Revisi Draf Aktif` menjadi teks biasa yang bersih (`Obrolan Baru`).
 - **Menu Titik Tiga (`...`) pada Riwayat Obrolan:** Setiap item obrolan memiliki menu aksi **Edit judul**, **Pin / Lepas Pin** (`disematkan`), dan **Hapus** (soft delete).
 - **Pola URL (Opsi C — 2026-12-26):** `GET /agen` selalu membuka **Obrolan Baru** (tanpa `?mode=baru`), sedangkan membuka riwayat obrolan menggunakan `GET /agen?sesi={id}`.
+- **Nama Kebun/Lahan Bersifat Dinamis (2026-12-26):** Identitas resmi platform adalah **Agen Cogravity**. `Kebun Nusantara` dan `Lahan 1` bukan nama tetap platform, melainkan contoh nama kebun/lahan milik pengguna saat registrasi. Agen AI tidak boleh meng-*hardcode* `Kebun Nusantara`/`Lahan 1` di prompt maupun fallback; gunakan konteks dinamis sesuai akun pengguna (atau kalimat netral *"lahan/kebun Anda"* bila belum ada konteks).
 
 ---
 
