@@ -1,0 +1,31 @@
+{
+    # Cloudflare menangani terminasi SSL publik; Caddy memakai Origin CA (SSL Full strict)
+    # atau `internal` untuk pengujian kontainer lokal tanpa sertifikat origin.
+    auto_https off
+}
+
+:80 {
+    redir https://{host}{uri} permanent
+}
+
+{$APP_DOMAIN:localhost}:443 {
+    tls {$CADDY_TLS_CONFIG:internal}
+
+    root * /var/www/html/public
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    php_fastcgi backend:9000
+    file_server
+
+    log {
+        output stdout
+        format json
+    }
+}

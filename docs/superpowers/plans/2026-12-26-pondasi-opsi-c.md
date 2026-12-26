@@ -10,10 +10,10 @@
 - Patuhi TDD (`test-driven-development`) dan verifikasi nyata (`verification-before-completion`).
 
 ## Tahapan Tugas
-- [ ] **Task 1:** Inisialisasi Git (`main` → branch `feat/pondasi-opsi-c`), `.gitignore`, `scripts/dev-env.ps1`, dan dokumen spec/plan.
-- [ ] **Task 2:** Pasang `uv` terbaru, Python 3.15, dan PostgreSQL 18.7 portabel di `.tooling/`, inisialisasi cluster & buat DB `cogravity` + `cogravity_testing`.
-- [ ] **Task 3:** Scaffold & uji `ai-agent/` (FastAPI + Pydantic v2 + `google-genai` via `uv`, `GET /health`, `POST /agent/run` dengan `X-Internal-Token`).
-- [ ] **Task 4:** Scaffold `backend/` Laravel 13 + paket Composer terbaru + konfigurasi PostgreSQL 18 + migrasi UUID `users`.
-- [ ] **Task 5:** Implementasi fondasi `standardisasi-laravel` dan endpoint stub (`/api/kesehatan`, `/api/webhooks/whatsapp`) secara TDD.
-- [ ] **Task 6:** Pasang & bangun frontend Inertia v3 + React 19 (TypeScript) + Tailwind CSS v4 (`Welcome.tsx`), jalankan test suite, Pint, `tsc`, dan `vite build`.
-- [ ] **Task 7:** Buat `Dockerfile`s, `docker-compose.yml`, `infra/caddy/Caddyfile`, `README.md`, dan jalankan *live cross-service smoke test* Laravel → FastAPI → PostgreSQL 18.
+- [x] **Task 1:** Inisialisasi Git (`main` → branch `feat/pondasi-opsi-c`), `.gitignore`, `scripts/dev-env.ps1`, dan dokumen spec/plan.
+- [x] **Task 2:** Pasang `uv` terbaru, Python 3.15, dan PostgreSQL 18.7 portabel di `.tooling/`, inisialisasi cluster & buat DB `cogravity` + `cogravity_testing`.
+- [x] **Task 3:** Scaffold & uji `ai-agent/` (FastAPI + Pydantic v2 + `google-genai` via `uv`, `GET /health`, `POST /agent/run` dengan `X-Internal-Token`).
+- [x] **Task 4:** Scaffold `backend/` Laravel 13 + paket Composer terbaru + konfigurasi PostgreSQL 18 + migrasi UUID `users`.
+- [x] **Task 5:** Implementasi fondasi `standardisasi-laravel` dan endpoint stub (`/api/kesehatan`, `/api/webhooks/whatsapp`) secara TDD.
+- [x] **Task 6:** Pasang & bangun frontend Inertia v3 + React 19 (TypeScript) + Tailwind CSS v4 (`Welcome.tsx`), jalankan test suite, Pint, `tsc`, dan `vite build`.
+- [x] **Task 7:** Buat `Dockerfile`s, `docker-compose.yml`, `infra/caddy/Caddyfile`, `README.md`, dan jalankan *live cross-service smoke test* Laravel → FastAPI → PostgreSQL 18.

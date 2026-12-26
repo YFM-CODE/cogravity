@@ -1,0 +1,143 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cogravity}
+      POSTGRES_USER: ${POSTGRES_USER:-cogravity}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cogravity-secret}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cogravity} -d ${POSTGRES_DB:-cogravity}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cogravity_private
+
+  ai-agent:
+    build:
+      context: ./ai-agent
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      INTERNAL_API_TOKEN: ${AI_AGENT_INTERNAL_TOKEN:-cogravity-dev-internal-token}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      MEDIA_STORAGE_PATH: /data/media
+    volumes:
+      - media_storage:/data/media
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cogravity_private
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      APP_NAME: Cogravity
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-https://localhost}
+      APP_KEY: ${APP_KEY:-}
+      APP_TIMEZONE: Asia/Jakarta
+      APP_LOCALE: id
+      APP_FALLBACK_LOCALE: id
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-cogravity}
+      DB_USERNAME: ${POSTGRES_USER:-cogravity}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-cogravity-secret}
+      QUEUE_CONNECTION: database
+      AI_AGENT_BASE_URL: http://ai-agent:8001
+      AI_AGENT_INTERNAL_TOKEN: ${AI_AGENT_INTERNAL_TOKEN:-cogravity-dev-internal-token}
+      AI_AGENT_TIMEOUT: 30
+      MEDIA_STORAGE_PATH: /var/www/html/storage/app/media
+    volumes:
+      - media_storage:/var/www/html/storage/app/media
+      - public_assets:/var/www/html/public
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-agent:
+        condition: service_healthy
+    networks:
+      - cogravity_private
+
+  queue:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=90"]
+    environment:
+      APP_NAME: Cogravity
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-https://localhost}
+      APP_KEY: ${APP_KEY:-}
+      APP_TIMEZONE: Asia/Jakarta
+      APP_LOCALE: id
+      APP_FALLBACK_LOCALE: id
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-cogravity}
+      DB_USERNAME: ${POSTGRES_USER:-cogravity}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-cogravity-secret}
+      QUEUE_CONNECTION: database
+      AI_AGENT_BASE_URL: http://ai-agent:8001
+      AI_AGENT_INTERNAL_TOKEN: ${AI_AGENT_INTERNAL_TOKEN:-cogravity-dev-internal-token}
+      AI_AGENT_TIMEOUT: 30
+      MEDIA_STORAGE_PATH: /var/www/html/storage/app/media
+    volumes:
+      - media_storage:/var/www/html/storage/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-agent:
+        condition: service_healthy
+    networks:
+      - cogravity_private
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-localhost}
+      CADDY_TLS_CONFIG: ${CADDY_TLS_CONFIG:-internal}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/caddy/certs:/etc/caddy/certs:ro
+      - public_assets:/var/www/html/public:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    networks:
+      - cogravity_private
+
+volumes:
+  postgres_data:
+  media_storage:
+  public_assets:
+  caddy_data:
+  caddy_config:
+
+networks:
+  cogravity_private:
+    driver: bridge
